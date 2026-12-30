@@ -1,0 +1,79 @@
+[project]
+name = "era-harness"
+version = "0.1.0"
+description = "Эра Harness — локальный голосовой помощник с DeepSeek Harness"
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.8.0",
+    "torchaudio>=2.8.0",
+    "transformers==4.48.3",
+    "onnxruntime>=1.16",
+    "num2words>=0.5.13",
+    "sounddevice>=0.5",
+    "soundfile>=0.12",
+    "numpy<2",
+    "opencv-python-headless==4.11.0.86",
+    "scipy>=1.11",
+    "httpx>=0.27",
+    "aiohttp>=3.14.5,<4",
+    "cryptography>=46",
+    "deepseek-harness-sdk==0.2.1rc2",
+    "pyyaml>=6.0",
+    "pynput>=1.7",
+    "faster-whisper>=1.2.1",
+    "av>=11",
+    "pywin32>=312",
+    "pycaw>=20260927",
+    "psutil>=7.2.2",
+    "mss>=10.2.0",
+    "pystray>=0.19.5",
+    "pillow>=13.0.0",
+    "pywebview>=6.2.1",
+    "playwright>=1.64.0",
+    "beautifulsoup4>=4.15.0",
+    "python-docx>=1.2.0",
+    "pypdf>=6.21.1",
+    "speechbrain>=1.1.2",
+    "pyautogui>=0.9.54",
+    "pyperclip>=1.9.0",
+    "pywinauto>=0.6.9",
+    "winrt-runtime>=4.0.1",
+    "winrt-windows-globalization>=4!10.0.28000.2705",
+    "winrt-windows-media-ocr>=4!10.0.28000.2705",
+    "winrt-windows-graphics-imaging>=4!10.0.28000.2705",
+    "winrt-windows-storage-streams>=4!10.0.28000.2705",
+    "sentence-transformers>=5.7.0",
+    "omegaconf>=2.3.1",
+    "hydra-core>=1.3.8",
+    "pyannote-audio>=3.4.0",
+    "openpyxl>=3.1.5,<4",
+]
+
+[project.scripts]
+era = "era.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["era"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+norecursedirs = ["archive", "artifacts", ".*", "build", "dist"]

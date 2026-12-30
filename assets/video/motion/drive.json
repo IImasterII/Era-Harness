@@ -1,0 +1,14 @@
+{
+  "title": "Передача вращения между валами",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "drive",
+      "camera": "pull",
+      "anchor": "второе",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "Первое колесо вращает второе в обратную сторону."
+}

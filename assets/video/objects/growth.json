@@ -1,0 +1,11 @@
+{
+  "title": "Рост деревьев",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "growth",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

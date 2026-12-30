@@ -1,0 +1,166 @@
+{
+ "1": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "images\\FLUX-3-Image-Klein\\diffusion_models\\flux3-image-klein-int8-convrot.safetensors",
+   "weight_dtype": "default"
+  },
+  "_meta": {
+   "title": "Модель: FLUX 3 Klein int8"
+  }
+ },
+ "2": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "images\\FLUX-3-Image-Klein\\text_encoders\\qwen3vl_4b_int8_convrot.safetensors",
+   "type": "flux3",
+   "device": "default"
+  },
+  "_meta": {
+   "title": "Энкодер: Qwen3-VL-4B int8"
+  }
+ },
+ "3": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "images\\FLUX-3-Image-Klein\\vae\\flux2-vae.safetensors"
+  },
+  "_meta": {
+   "title": "VAE: flux2-vae"
+  }
+ },
+ "4": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "input-source.png"
+  },
+  "_meta": {
+   "title": "Картинка-1",
+   "comment": "Положите файл в C:\\hyperai-runtime\\ComfyUI\\input (или загрузите через POST /upload/image) и впишите точное имя файла. Через comfy.py: inputs={\"Картинка-источник.image\": \"имя.png\"}."
+  }
+ },
+ "5": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "text": "In the image, <опишите результат целиком по-английски: что заменить, что сохранить; Klein правит по полному описанию, как в t2i>. Example: Replace the planet visible through the porthole with a large ringed planet with coral and cream rings. Keep the robot and everything else exactly the same.",
+   "clip": [
+    "2",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Инструкция (что сделать)",
+   "comment": "Полное описание результата по-английски с концовкой «keep ... exactly the same». Через comfy.py: inputs={\"Инструкция (что сделать)\": \"...\"}."
+  }
+ },
+ "6": {
+  "class_type": "ConditioningZeroOut",
+  "inputs": {
+   "conditioning": [
+    "5",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Негатив (обнуленный)"
+  }
+ },
+ "7": {
+  "class_type": "ReferenceMultiLatent",
+  "inputs": {
+   "positive": [
+    "5",
+    0
+   ],
+   "negative": [
+    "6",
+    0
+   ],
+   "vae": [
+    "3",
+    0
+   ],
+   "images.image0": [
+    "4",
+    0
+   ],
+   "resolution": "resize",
+   "resolution.megapixels": 1,
+   "images.image1": [
+    "11",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Референсы (латент по референсу)"
+  }
+ },
+ "8": {
+  "class_type": "KSampler",
+  "inputs": {
+   "seed": 801,
+   "steps": 16,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "denoise": 1.0,
+   "model": [
+    "1",
+    0
+   ],
+   "positive": [
+    "7",
+    0
+   ],
+   "negative": [
+    "7",
+    1
+   ],
+   "latent_image": [
+    "7",
+    2
+   ]
+  },
+  "_meta": {
+   "title": "Шаги и сид"
+  }
+ },
+ "9": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "8",
+    0
+   ],
+   "vae": [
+    "3",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Декод"
+  }
+ },
+ "10": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "images/flux3_klein_edit_multi",
+   "images": [
+    "9",
+    0
+   ]
+  },
+  "_meta": {
+   "title": "Сохранить картинку"
+  }
+ },
+ "11": {
+  "inputs": {
+   "image": "input-reference.png"
+  },
+  "class_type": "LoadImage",
+  "_meta": {
+   "title": "Картинка-2"
+  }
+ }
+}

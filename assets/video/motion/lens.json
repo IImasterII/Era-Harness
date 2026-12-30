@@ -1,0 +1,14 @@
+{
+  "title": "Оптика и перемещение фокуса",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "lens",
+      "camera": "wide",
+      "anchor": "фокус",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "При движении линзы фокус смещается к экрану."
+}

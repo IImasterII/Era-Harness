@@ -1,0 +1,18 @@
+{
+  "title": "Два ракурса",
+  "requires": "graphic.images",
+  "scene": {
+    "graphic": {
+      "kind": "gallery",
+      "images": [
+        "top.png",
+        "side.png"
+      ],
+      "labels": [
+        "Сверху",
+        "Сбоку"
+      ]
+    },
+    "lock": true
+  }
+}

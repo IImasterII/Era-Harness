@@ -1,0 +1,134 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "images\\FLUX-3-Image-Klein\\diffusion_models\\flux3-image-klein-int8-convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Модель: FLUX 3 Klein int8",
+      "comment": "Если ComfyUI не находит файл: имена путей зависят от extra_model_paths.yaml — выберите файл из выпадающего списка в интерфейсе и запишите его точное имя сюда. Проверено 13.12.2026: валидатор API в этой сборке ComfyUI принимает имена только с обратными слэшами (как в выпадающем списке интерфейса); прямые слэши, вопреки docs\\настройка-окружения.md, отклоняются с ошибкой value_not_in_list."
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "images\\FLUX-3-Image-Klein\\text_encoders\\qwen3vl_4b_int8_convrot.safetensors",
+      "type": "flux3",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Энкодер: Qwen3-VL-4B int8",
+      "comment": "Тип обязательно flux3 (в списке энкодеров ComfyUI)."
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "images\\FLUX-3-Image-Klein\\vae\\flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "VAE: flux2-vae"
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "1960s retro space-age poster illustration redrawn as modern flat vector art, bold simple shapes, screen-print grain with slight ink misregistration, limited palette of deep indigo #1B1F3B, cream #F2E8D5, coral orange #FF6B35, mustard yellow #F4C95D and mint teal #2EC4B6, two-tone flat shadows, no gradients, generous empty space in the top 20% of the frame for a title, no text, no letters, Era, a small friendly robot assistant astronaut: round helmet with a dark visor, two glowing mint-teal dash-shaped eyes on the visor, a thin antenna with a coral-orange ball on top, coral-orange and cream spacesuit, compact desktop-appliance body with a large head, no mouth, close-up portrait of Era in front of a round spacecraft porthole, a planet and stars visible outside",
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Промпт",
+      "comment": "Klein обучен на полных подписях сцены: пишите полное описание (кадр, герой, фон, свет). Короткая просьба вроде «нарисуй робота» даёт генеричный результат. Готовые подписи всех сцен канала: C:\\hyperai\\prompts\\тестовый-набор.json (шаблоны «стиль» и «талисман»). Официальный туториал советует ещё и промпт-апсемплер qwen3.5-9b — его у нас нет, поэтому сюда пишут готовую подпись целиком."
+    }
+  },
+  "5": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "photorealistic, 3D render, glossy, neon cyberpunk, lens flare, text, watermark, logo, distorted hands, extra fingers, morphing, warping",
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Негативный промпт",
+      "comment": "При cfg 1 (дистиллированный Klein) негатив не влияет — оставлен на случай перехода на базовый чекпойнт (50 шагов, cfg 3.5)."
+    }
+  },
+  "6": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Размер кадра",
+      "comment": "Стороны кратны 16. Вертикаль для Shorts/Reels: 832 x 1248 или 896 x 1344. Заявлено: оптимально около 1 Мп (1024x1024) на 16 ГБ."
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 42,
+      "steps": 16,
+      "cfg": 1.0,
+      "sampler_name": "er_sde",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "4",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "6",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Шаги и сид",
+      "comment": "Дистиллированный Klein: 4–16 шагов, cfg 1 (guidance отсутствует, больше не помогает). Заявлено производителем: 16 шагов; шаблон ComfyUI ставит 15, er_sde/simple."
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Декод"
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "images/flux3_klein",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Сохранить картинку"
+    }
+  }
+}

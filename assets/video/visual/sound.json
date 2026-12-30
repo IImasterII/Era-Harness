@@ -1,0 +1,11 @@
+{
+  "title": "Амплитуда речи",
+  "requires": "",
+  "scene": {
+    "graphic": {
+      "kind": "signal",
+      "title": ""
+    },
+    "lock": true
+  }
+}

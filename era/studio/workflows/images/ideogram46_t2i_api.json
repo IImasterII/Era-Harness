@@ -1,0 +1,292 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "images\\Ideogram-4.6-dev\\diffusion_models\\ideogram_4.6_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "Модель: Ideogram 4.6 int8",
+      "comment": "Диффузионная основа Ideogram 4.6, int8 (≈9,6 ГБ на диске). Имя файла — от корня models, только с обратными слэшами (так требует валидатор API этой сборки ComfyUI)."
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "images\\Ideogram-4.6-dev\\text_encoders\\qwen3vl_8b_int8_convrot.safetensors",
+      "type": "ideogram4",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Энкодер: Qwen3-VL-8B int8",
+      "comment": "Тип обязательно ideogram4. Энкодер в int8 (≈9,35 ГБ). Сюда же подаётся LoRA Magic Prompt (отдельный узел), а в «Текст для модели» идёт этот же энкодер БЕЗ LoRA."
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "images\\Ideogram-4.6-dev\\vae\\flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "VAE: flux2-vae"
+    }
+  },
+  "4": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "lora_name": "images\\Ideogram-4.6-dev\\loras\\qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+      "strength_model": 0.0,
+      "strength_clip": 1.0,
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "LoRA Magic Prompt (только энкодер)",
+      "comment": "LoRA обучена переписывать короткий запрос в JSON-подпись, которую ждёт 4.6. Влияет только на энкодер (strength_clip 1, strength_model 0): диффузионная модель берётся напрямую из узла 1, а текст для сэмплирования кодируется энкодером из узла 2 без LoRA."
+    }
+  },
+  "5": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "Graphic design poster, deep indigo background #1B1F3B, at the top huge condensed off-white sans-serif title reading \"ERA LAB\", directly below a small coral orange #FF6B35 caption reading \"MADE IN 2026\", in the center a coral orange geometric ringed planet with a thin cream ring, bold flat shapes, subtle screen-print grain, generous empty space around the type."
+    },
+    "_meta": {
+      "title": "Промпт",
+      "comment": "Пишите, какие слова должны быть напечатаны, в кавычках и где они стоят; цвета — HEX-кодами. С включённым Magic Prompt (узел 6 = true) этот текст переписывается в JSON-подпись; выключите Magic Prompt, чтобы модель читала текст дословно (так надёжнее для точной копии и кириллицы)."
+    }
+  },
+  "6": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": true
+    },
+    "_meta": {
+      "title": "Magic Prompt: включить",
+      "comment": "true — Magic Prompt (Qwen3-VL-8B + LoRA) переписывает промпт в структурированную подпись (качество выше, но медленнее и тот же сид не гарантирует ту же картинку). false — в модель идёт исходный текст из узла «Промпт» дословно."
+    }
+  },
+  "7": {
+    "class_type": "Ideogram46MagicPrompt",
+    "inputs": {
+      "clip": [
+        "4",
+        1
+      ],
+      "prompt": [
+        "5",
+        0
+      ],
+      "width": [
+        "10",
+        0
+      ],
+      "height": [
+        "11",
+        0
+      ],
+      "seed": 42,
+      "max_length": 8192,
+      "temperature": 0.7,
+      "top_k": 20,
+      "top_p": 0.8
+    },
+    "_meta": {
+      "title": "Magic Prompt: переписать промпт",
+      "comment": "Энкодер с LoRA (выход CLIP узла 4). Ширина/высота задают только соотношение сторон будущей подписи. max_length 8192 (штатный шаблон; дефолт узла 2048 может не хватить). Сид переписывания свой; поля: seed, temperature, top_k, top_p, max_length."
+    }
+  },
+  "8": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "switch": [
+        "6",
+        0
+      ],
+      "on_false": [
+        "5",
+        0
+      ],
+      "on_true": [
+        "7",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Выбор текста: переписанный или исходный"
+    }
+  },
+  "9": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": [
+        "8",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Текст для модели",
+      "comment": "Важно: сюда идёт энкодер БЕЗ LoRA (узел 2), как требует официальный шаблон («Encode the caption with the text encoder without the LoRA»)."
+    }
+  },
+  "10": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": 1024
+    },
+    "_meta": {
+      "title": "Ширина",
+      "comment": "Кратна 16. Официальный шаблон рассчитан на 2 Мп (2:3 ≈ 1184×1760), но на 16 ГБ VRAM безопаснее начинать с 1 Мп: 1024×1024, портрет 896×1184, вертикаль 9:16 768×1344. Ширина и высота отсюда идут сразу в латент, планировщик и Magic Prompt."
+    }
+  },
+  "11": {
+    "class_type": "PrimitiveInt",
+    "inputs": {
+      "value": 1024
+    },
+    "_meta": {
+      "title": "Высота"
+    }
+  },
+  "12": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "width": [
+        "10",
+        0
+      ],
+      "height": [
+        "11",
+        0
+      ],
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Кадр (пустой латент)"
+    }
+  },
+  "13": {
+    "class_type": "Ideogram4Scheduler",
+    "inputs": {
+      "steps": 12,
+      "width": [
+        "10",
+        0
+      ],
+      "height": [
+        "11",
+        0
+      ],
+      "mu": 1.25,
+      "std": 2.25,
+      "alpha": 0.25
+    },
+    "_meta": {
+      "title": "Планировщик Ideogram 4.6",
+      "comment": "Профиль Ideogram 4.6: 12 шагов, mu 1.25, std 2.25, alpha 0.25 (у Ideogram 4 было 20 шагов, 0.0, 1.75, 0.5). Это не KSampler: шаги идут через SamplerCustomAdvanced."
+    }
+  },
+  "14": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "_meta": {
+      "title": "Сэмплер",
+      "comment": "Официальный профиль 4.6 — euler."
+    }
+  },
+  "15": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    },
+    "_meta": {
+      "title": "Сид",
+      "comment": "Сид шума картинки. При включённом Magic Prompt тот же сид картинки не гарантирует ту же картинку — сид переписывания тоже влияет (узел 7)."
+    }
+  },
+  "16": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "9",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Гидер",
+      "comment": "CFG у Ideogram 4.6 нет (guidance не используется): модель берётся из узла 1 напрямую, положительное условие — из «Текст для модели»."
+    }
+  },
+  "17": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "15",
+        0
+      ],
+      "guider": [
+        "16",
+        0
+      ],
+      "sampler": [
+        "14",
+        0
+      ],
+      "sigmas": [
+        "13",
+        0
+      ],
+      "latent_image": [
+        "12",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Шаги и сэмплирование"
+    }
+  },
+  "18": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "17",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Декод"
+    }
+  },
+  "19": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "images/ideogram46",
+      "images": [
+        "18",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Сохранить картинку"
+    }
+  }
+}

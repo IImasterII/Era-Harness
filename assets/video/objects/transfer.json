@@ -1,0 +1,11 @@
+{
+  "title": "Передача файлов с телефона на компьютер",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "transfer",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Ключ открывает замок",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "access",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

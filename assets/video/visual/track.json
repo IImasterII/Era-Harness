@@ -1,0 +1,19 @@
+{
+  "title": "Следящая выноска",
+  "requires": "src",
+  "scene": {
+    "graphic": {
+      "kind": "pointer",
+      "point": [
+        0.32,
+        0.42
+      ],
+      "to": [
+        0.61,
+        0.39
+      ],
+      "title": "Узел"
+    },
+    "lock": true
+  }
+}

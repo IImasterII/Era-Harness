@@ -1,0 +1,14 @@
+{
+  "title": "Орбитальное движение и диск",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "gravity",
+      "camera": "reverse",
+      "anchor": "быстрее",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "Внутри диска частицы обращаются быстрее."
+}

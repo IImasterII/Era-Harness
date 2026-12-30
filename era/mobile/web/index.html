@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#111417">
+  <link href="/era-mark.svg" type="image/svg+xml" rel="icon">
+  <link href="/identity.css" rel="stylesheet">
+  <script src="/identity.js" defer></script>
+  <meta name="revision" content="@VERSION@">
+  <title>Эра</title>
+  <link href="/app.css" rel="stylesheet">
+  <link href="/monitor.css" rel="stylesheet">
+  <link href="/companion.css" rel="stylesheet">
+  <link href="/talk.css" rel="stylesheet">
+  <script src="/icons.js" defer></script>
+  <script src="/quasar.js" defer></script>
+  <script src="/monitor.js" defer></script>
+  <script src="/lectures.js" defer></script>
+  <script src="/companion.js" defer></script>
+  <script src="/live-audio.js" defer></script>
+  <script src="/talk.js" defer></script>
+  <link href="/work.css" rel="stylesheet">
+  <script src="/work.js" defer></script>
+  <script src="/handoff.js" defer></script>
+  <link href="/projects.css" rel="stylesheet">
+  <script src="/projects.js" defer></script>
+  <link href="/capabilities.css" rel="stylesheet">
+  <script src="/capabilities.js" defer></script>
+  <script src="/models.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body data-style="era">
+<div id="shell">
+  <header>
+    <button id="back" class="round" aria-label="Назад" data-icon="back" hidden></button>
+    <div id="brand" class="brand">
+      <img class="era-mark" src="/era-mark.svg" alt="" draggable="false">ЭРА
+    </div>
+    <strong id="pageTitle"></strong>
+    <button id="status" class="wifi" aria-label="Подключение к компьютеру">
+      <span class="led"></span><span id="network">Связь</span>
+    </button>
+    <button class="round" id="sync" aria-label="Обновить" data-icon="refresh"></button>
+  </header>
+  <div id="lost" role="alert" hidden>Ищу компьютер… <button id="reconnect">Повторить</button></div>
+  <main id="feed">
+    <div id="welcome">
+      <div id="q-hero" aria-hidden="true"></div>
+      <div id="login">
+        <h1>Соединяю с ПК</h1>
+        <p>Проверяю подключение к Эре…</p>
+      </div>
+      <section id="home" hidden>
+        <h1 id="greeting"></h1>
+        <p id="subtitle"></p>
+        <button id="openTalk" class="primary"><i data-icon="audio"></i>Голосовой разговор</button>
+        <div id="shortcuts" class="stack"></div>
+      </section>
+      <section id="talk" hidden>
+        <div id="talkName"></div>
+        <h1 id="talkPhase" aria-live="polite"></h1>
+        <p id="talkNote"></p>
+        <div id="micSignal" hidden>
+          <span id="micLabel">Микрофон</span>
+          <meter id="micMeter" min="0" max="100" value="0" aria-label="Уровень сигнала микрофона"></meter>
+        </div>
+        <div id="exchange" hidden>
+          <div id="talkUser"></div>
+          <div id="talkReply"></div>
+        </div>
+        <div id="talkOutput" hidden></div>
+        <button id="lockCall" role="switch" aria-checked="false" aria-labelledby="lockTitle" aria-describedby="lockHint" hidden>
+          <span><strong id="lockTitle">При блокировке экрана</strong><small id="lockHint">Голос работает, пока Эра открыта.</small></span>
+          <span class="slider" aria-hidden="true"></span>
+        </button>
+        <button id="callBegin" class="primary"><i data-icon="audio"></i>Начать разговор</button>
+        <div id="callControls" hidden>
+          <button id="callMute" aria-pressed="false"></button>
+          <button id="callEnd" aria-label="Завершить разговор"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 11.5c5-5 15-5 20 0 .5.6.6 1.2.3 1.9l-1.2 2a1.3 1.3 0 0 1-1.7.5l-3.3-1.7a1 1 0 0 1-.5-1v-1.7a13 13 0 0 0-7.2 0v1.7a1 1 0 0 1-.5 1L4.6 16a1.3 1.3 0 0 1-1.7-.5l-1.2-2c-.3-.7-.2-1.4.3-2Z"/></svg>Завершить</button>
+          <button id="callBreak"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>Прервать</button>
+        </div>
+      </section>
+    </div>
+    <section id="thread" hidden></section>
+    <section id="tasks" hidden>
+      <div class="row between"><h1>Очередь</h1>
+        <button class="chip" id="newTask"><i data-icon="plus"></i>Новая</button>
+      </div>
+      <div id="filters" class="filters" aria-label="Фильтр задач"></div>
+      <div id="projectList" class="stack" hidden></div>
+      <div id="queue" class="stack"></div>
+    </section>
+    <section id="detail" class="stack" hidden></section>
+    <section id="project" class="stack" hidden></section>
+    <section id="studio" hidden>
+      <div class="row between"><h1>Результаты</h1><button class="chip" id="updateResults" aria-label="Обновить результаты"><i data-icon="refresh"></i></button></div>
+      <div id="studioTabs" class="filters">
+        <button id="resultsTab">Работы Эры</button>
+        <button id="forgeTab">Иллюстрации Forge</button>
+      </div>
+      <div id="results" class="stack"></div>
+      <div id="forge" hidden></div>
+    </section>
+    <section id="photo" hidden></section>
+    <section id="computer" hidden></section>
+    <section id="audio" hidden></section>
+    <section id="record" hidden></section>
+    <section id="display" hidden></section>
+    <input id="set-motion" type="checkbox" hidden><span id="motion-note" hidden></span>
+  </main>
+  <div id="audioDock" hidden></div>
+  <div id="recDock" hidden></div>
+  <aside id="writer" hidden>
+    <button id="toLatest" class="chip" hidden><i data-icon="chevron"></i>К последним</button>
+    <div id="recover" hidden></div>
+    <div id="writeStatus">
+      <div id="writerNote" role="status" hidden></div>
+      <button id="startHere" class="chip" type="button" hidden aria-label="Открыть Эру на ПК">Открыть на ПК</button>
+      <button id="follow" class="chip" hidden aria-label="Отправить следом за текущим запросом">Следом<i data-icon="chevron"></i></button>
+    </div>
+    <div id="compose">
+      <div id="attached" class="row" hidden></div>
+      <textarea id="message" rows="1" maxlength="12000" placeholder="Сообщение" aria-label="Сообщение"></textarea>
+      <div class="row">
+        <input id="file" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.md,.txt,.csv,.tsv,.json,.docx,.xlsx,.pptx" hidden>
+        <button class="round" data-icon="plus" id="add" aria-label="Приложить файл"></button>
+        <button class="choice" id="mode" aria-haspopup="true"></button>
+        <button id="mic" class="round" aria-label="Диктовка">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
+        </button>
+        <button id="stop" class="stop" hidden>Стоп</button>
+        <button id="send" class="send" aria-label="Отправить" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20V4M5 11l7-7 7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+  <nav id="tabs" aria-label="Разделы" hidden>
+    <button data-tab="home"><i data-icon="grid"></i>Главная</button>
+    <button data-tab="tasks"><i data-icon="checklist"></i>Задачи<b id="count" hidden></b></button>
+    <button data-tab="studio"><i data-icon="image"></i>Студия</button>
+    <button data-tab="audio"><i data-icon="audio"></i>Звук</button>
+    <button data-tab="computer" aria-label="ПК и настройки"><i data-icon="gear"></i>ПК</button>
+  </nav>
+  <div id="mask" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></section></div>
+  <div id="toast" role="status" hidden></div>
+</div>
+</body>
+</html>

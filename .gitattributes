@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.lock text eol=lf
+*.png binary
+*.jpg binary
+# sync_workflows --check compares the original bytes from ComfyUI.
+era/studio/workflows/**/*.json -text !eol whitespace=cr-at-eol

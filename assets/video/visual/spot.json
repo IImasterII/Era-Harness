@@ -1,0 +1,16 @@
+{
+  "title": "Выделение области интерфейса",
+  "requires": "src",
+  "scene": {
+    "graphic": {
+      "kind": "focus",
+      "point": [
+        0.67,
+        0.43
+      ],
+      "radius": 0.145,
+      "title": "Параметр"
+    },
+    "lock": true
+  }
+}

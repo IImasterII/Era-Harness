@@ -1,0 +1,11 @@
+{
+  "title": "Поиск ошибки в документе",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "search",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

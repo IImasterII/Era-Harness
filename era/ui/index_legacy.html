@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Эра</title>
+<style>
+  :root{
+    --bg:#0d1117; --surface:#161b22; --border:#262c36; --surface2:#10151d;
+    --fg:#e6edf3; --dim:#8b949e;
+    --blue:#58a6ff; --green:#3fb950; --amber:#d29922; --purple:#a371f7; --red:#f85149;
+    --orb:#8b949e; --orb-soft:#8b949e55;  /* цвет состояния: ставит setState */
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--fg); overflow:hidden;
+    font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+    user-select:none; cursor:default;
+    background:
+      radial-gradient(120% 60% at 50% -10%, #131a24 0%, transparent 60%),
+      linear-gradient(180deg, #0c1016 0%, #0d1117 55%, #0f141c 100%);
+  }
+  #app{display:flex; flex-direction:column; height:100vh; border:1px solid var(--border); position:relative}
+
+  /* ─── заголовок ─── */
+  #hdr{
+    display:flex; align-items:center; gap:9px; height:44px; flex:none;
+    padding:0 6px 0 9px; position:relative;
+    background:linear-gradient(180deg, #1a2029 0%, #151b23 100%);
+    border-bottom:1px solid var(--border);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  #name{font-weight:600; font-size:13px; letter-spacing:.2px}
+  #state{color:var(--dim); font-size:12px; transition:color .3s; font-variant-numeric:tabular-nums}
+  #state .mono{font-family:Consolas,monospace}
+  /* служебные подсказки («не мой человек», «скажи Эра») — здесь, не в чате */
+  #hint{
+    color:var(--amber); font-size:11.5px; margin-left:2px;
+    max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    opacity:0; transition:opacity .25s;
+  }
+  #hint.show{opacity:.95}
+
+  /* акцентная линия состояния: цвет орба, при работе — бегущий блик */
+  #accent{
+    height:2px; flex:none; position:relative; overflow:hidden;
+    background:linear-gradient(90deg, transparent 2%, var(--orb,#8b949e) 50%, transparent 98%);
+    opacity:.55; transition:opacity .3s;
+  }
+  #app.st-thinking #accent, #app.st-loading #accent{opacity:.9}
+  #app.st-thinking #accent::after, #app.st-loading #accent::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(100deg, transparent 30%, #ffffff66 50%, transparent 70%);
+    transform:translateX(-100%);
+    animation:shimmer 1.8s ease-in-out infinite;
+  }
+  @keyframes shimmer{to{transform:translateX(100%)}}
+
+  #btns{display:flex; opacity:0; transition:opacity .15s}
+  #hdr:hover #btns{opacity:1}
+  /* шестерёнка настроек видна всегда, не только при наведении */
+  #btn-gear{margin-left:auto; opacity:.7}
+  button{
+    background:none; border:none; color:var(--dim); cursor:pointer;
+    width:28px; height:28px; border-radius:7px; font-size:14px; line-height:1;
+    font-family:inherit; transition:background .12s, color .12s, transform .12s;
+  }
+  button:hover{background:#21262d; color:var(--fg); transform:translateY(-1px)}
+  button:active{transform:none}
+  #btn-x:hover{color:var(--red)}
+
+  /* ─── живой орб ─── */
+  #indicator{
+    --lvl:.15;  /* уровень микрофона 0..1 — ставит setLevel */
+    position:relative; width:36px; height:32px; flex:none;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  /* гало: цвет состояния разливается за орбом */
+  #indicator::before{
+    content:""; position:absolute; inset:-7px; border-radius:50%;
+    background:radial-gradient(circle, var(--orb-soft) 0%, transparent 65%);
+    opacity:.35; transition:opacity .3s;
+  }
+  #indicator.st-listening::before{opacity:calc(.2 + var(--lvl) * .8)}
+  #indicator.st-thinking::before{opacity:.7}
+  #indicator .core{
+    width:12px; height:12px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffffff38, var(--orb) 62%);
+    box-shadow:0 0 9px var(--orb-soft), inset 0 -1px 2px rgba(0,0,0,.25);
+    transition:transform .12s ease-out, box-shadow .3s, background .3s;
+    z-index:2;
+  }
+  #indicator .orbit{
+    position:absolute; inset:1px; display:none;
+    animation:orbrot 1.7s linear infinite; z-index:1;
+  }
+  #indicator .orbit i{position:absolute; inset:0}
+  #indicator .orbit i::before{
+    content:""; position:absolute; top:-1px; left:calc(50% - 2px);
+    width:4px; height:4px; border-radius:50%; background:var(--orb);
+    box-shadow:0 0 5px var(--orb-soft);
+  }
+  #indicator .orbit i:nth-child(2){transform:rotate(120deg)}
+  #indicator .orbit i:nth-child(3){transform:rotate(240deg)}
+  @keyframes orbrot{to{transform:rotate(360deg)}}
+  #indicator .wave{display:none; align-items:flex-end; gap:2px; height:15px; z-index:2}
+  #indicator .wave i{
+    width:3px; height:5px; border-radius:1.5px; background:var(--orb);
+    box-shadow:0 0 6px var(--orb-soft); animation:weq .85s ease-in-out infinite;
+  }
+  #indicator .wave i:nth-child(2){animation-delay:.12s}
+  #indicator .wave i:nth-child(3){animation-delay:.24s}
+  #indicator .wave i:nth-child(4){animation-delay:.36s}
+  @keyframes weq{0%,100%{height:5px} 50%{height:14px}}
+  #indicator .wave.loud i{animation-duration:.38s}
+  #indicator .ripple{
+    position:absolute; width:14px; height:14px; border-radius:50%;
+    border:1.5px solid var(--orb); opacity:0; z-index:0;
+    animation:rip .95s ease-out forwards; pointer-events:none;
+  }
+  @keyframes rip{0%{transform:scale(.7);opacity:.75} 100%{transform:scale(2.7);opacity:0}}
+  #indicator .moon{
+    display:none; position:absolute; width:9px; height:9px; border-radius:50%;
+    background:var(--bg); transform:translate(3.5px,-3.5px); z-index:3;
+  }
+  /* дыхание в покое / при загрузке пульс чаще */
+  #indicator.st-idle .core{animation:breath 4s ease-in-out infinite}
+  #indicator.st-loading .core{animation:breath 1.6s ease-in-out infinite}
+  @keyframes breath{
+    0%,100%{transform:scale(1); box-shadow:0 0 6px var(--orb-soft)}
+    50%{transform:scale(1.14); box-shadow:0 0 13px var(--orb-soft)}
+  }
+  /* слушаю: ядро дышит вместе с микрофоном + рябь */
+  #indicator.st-listening .core{transform:scale(calc(.55 + var(--lvl) * .85))}
+  /* думаю / работаю: орбитальное кольцо */
+  #indicator.st-thinking .orbit{display:block}
+  /* говорю: волна вместо ядра, всплеск на каждом предложении */
+  #indicator.st-speaking .core{display:none}
+  #indicator.st-speaking .wave{display:flex}
+  /* пауза: приглушённый полумесяц */
+  #indicator.st-paused .core{opacity:.6; transform:scale(.9)}
+  #indicator.st-paused .moon{display:block}
+  #indicator.st-paused::before{opacity:.15}
+
+  /* ─── лента ─── */
+  #feed{flex:1; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:7px}
+  #feed::-webkit-scrollbar{width:8px}
+  #feed::-webkit-scrollbar-thumb{background:#30363d; border-radius:4px}
+  #feed::-webkit-scrollbar-thumb:hover{background:#3d444d}
+  #feed::-webkit-scrollbar-track{background:transparent}
+
+  .day{
+    text-align:center; color:var(--dim); font-size:10.5px; letter-spacing:.4px;
+    text-transform:uppercase; display:flex; align-items:center; gap:10px; margin:2px 0;
+  }
+  .day::before, .day::after{content:""; flex:1; height:1px; background:var(--border)}
+
+  .msg{
+    max-width:84%; padding:7px 11px 6px; border-radius:12px; white-space:pre-wrap;
+    word-break:break-word; cursor:default; position:relative;
+    box-shadow:0 2px 6px rgba(0,0,0,.28);
+    transition:box-shadow .15s;
+    animation:pop .18s ease-out;
+  }
+  .msg:hover{box-shadow:0 3px 10px rgba(0,0,0,.38)}
+  .msg.user{
+    align-self:flex-end;
+    background:linear-gradient(160deg, rgba(88,166,255,.16), rgba(88,166,255,.09));
+    border:1px solid rgba(88,166,255,.28); border-radius:12px 12px 3px 12px;
+  }
+  .msg.era{
+    align-self:flex-start;
+    background:linear-gradient(160deg, rgba(63,185,80,.13), rgba(63,185,80,.07));
+    border:1px solid rgba(63,185,80,.24); border-radius:12px 12px 12px 3px;
+  }
+  .msg::after{
+    content:attr(data-time); display:block; font-size:9.5px; color:var(--dim);
+    opacity:0; text-align:right; margin-top:2px; transition:opacity .15s;
+    font-variant-numeric:tabular-nums;
+  }
+  .msg:hover::after{opacity:.6}
+  @keyframes pop{from{opacity:0; transform:translateY(5px)} to{opacity:1; transform:none}}
+
+  /* карточка команды: что делает Эра и над чем — полный текст, без обрезки */
+  .tool{
+    align-self:stretch; display:flex; flex-direction:column; gap:2px;
+    background:linear-gradient(165deg, rgba(163,113,247,.11), rgba(163,113,247,.045));
+    border:1px solid rgba(163,113,247,.24);
+    border-left:2px solid rgba(163,113,247,.7);
+    padding:6px 11px; border-radius:10px;
+    animation:pop .18s ease-out;
+    transition:opacity .3s, border-color .3s, background .3s;
+  }
+  .tool:not(.done){animation:pop .18s ease-out, toolglow 1.7s ease-in-out infinite}
+  @keyframes toolglow{
+    0%,100%{box-shadow:0 0 0 rgba(163,113,247,0); border-left-color:rgba(163,113,247,.45)}
+    50%{box-shadow:0 0 12px rgba(163,113,247,.22); border-left-color:rgba(163,113,247,.95)}
+  }
+  .tool .hd{display:flex; align-items:center; gap:7px; font-size:12px}
+  .tool .ico{font-size:12px; line-height:1}
+  .tool .verb{color:var(--purple); font-weight:600; letter-spacing:.1px}
+  .tool .st{
+    margin-left:auto; color:var(--green); font-size:11px; font-weight:700;
+    opacity:0; transition:opacity .3s;
+  }
+  .tool .arg{
+    color:var(--fg); font-size:12px; line-height:1.45; opacity:.92;
+    white-space:pre-wrap; word-break:break-word;
+    padding:3px 0 1px 19px;
+  }
+  .tool.done{
+    opacity:.55;
+    background:rgba(139,148,158,.05); border-color:rgba(139,148,158,.16);
+    border-left-color:rgba(139,148,158,.4);
+    animation:none; box-shadow:none;
+  }
+  .tool.done .verb{color:var(--dim)}
+  .tool.done .st{opacity:1}
+  .tool.done .ico{filter:grayscale(.6)}
+  .sys{
+    color:var(--dim); font-size:11px; text-align:center; opacity:.85;
+    animation:pop .18s ease-out; padding:0 14px;
+  }
+  .err{
+    color:var(--red); background:rgba(248,81,73,.08); border:1px solid rgba(248,81,73,.22);
+    border-radius:8px; padding:5px 9px; font-size:12px; align-self:stretch;
+    animation:pop .18s ease-out; box-shadow:0 0 12px rgba(248,81,73,.08);
+  }
+  /* карточка-картинка: снимок страницы/экрана; клик — открыть оригинал */
+  .pic{
+    align-self:flex-start; max-width:88%; display:flex; flex-direction:column; gap:4px;
+    background:var(--surface); border:1px solid var(--border); border-radius:11px;
+    padding:6px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.3);
+    animation:pop .18s ease-out; transition:transform .12s, box-shadow .15s,
+      border-color .15s;
+  }
+  .pic:hover{
+    transform:translateY(-1px); box-shadow:0 4px 14px rgba(0,0,0,.42);
+    border-color:rgba(88,166,255,.4);
+  }
+  .pic img{border-radius:7px; display:block; max-width:100%; user-select:none}
+  .pic .cap{color:var(--dim); font-size:11px; padding:0 3px 1px; line-height:1.4}
+  /* карточка-ссылка: файл, папка или сайт; клик — открыть */
+  .lnk{
+    align-self:flex-start; max-width:88%; display:flex; align-items:center; gap:8px;
+    background:linear-gradient(165deg, rgba(88,166,255,.11), rgba(88,166,255,.04));
+    border:1px solid rgba(88,166,255,.26); border-radius:10px;
+    padding:6px 10px; cursor:pointer; animation:pop .18s ease-out;
+    transition:transform .12s, box-shadow .15s, border-color .15s;
+    box-shadow:0 2px 6px rgba(0,0,0,.25);
+  }
+  .lnk:hover{
+    transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,0,0,.38);
+    border-color:rgba(88,166,255,.5);
+  }
+  .lnk .l-ico{font-size:12px; flex:none}
+  .lnk .l-tx{display:flex; flex-direction:column; min-width:0}
+  .lnk .l-name{color:var(--fg); font-size:12px; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; max-width:250px}
+  .lnk .l-sub{color:var(--dim); font-size:10px; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; max-width:250px; font-family:Consolas,monospace}
+
+  /* ─── окошко настроек ─── */
+  #settings{
+    position:absolute; top:46px; left:0; right:0; bottom:0; z-index:6;
+    background:linear-gradient(180deg, rgba(16,21,29,.97), rgba(10,13,19,.99));
+    display:flex; flex-direction:column; animation:sdown .18s ease-out;
+  }
+  #settings.hidden{display:none}
+  @keyframes sdown{from{opacity:0; transform:translateY(-8px)} to{opacity:1; transform:none}}
+  .s-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 8px 9px 14px; font-weight:600; font-size:13px;
+    border-bottom:1px solid var(--border);
+  }
+  .s-body{flex:1; overflow-y:auto; padding:4px 14px 12px; display:flex; flex-direction:column}
+  .s-body::-webkit-scrollbar{width:8px}
+  .s-body::-webkit-scrollbar-thumb{background:#30363d; border-radius:4px}
+  .s-row{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:9px 2px; border-bottom:1px solid rgba(38,44,54,.55); cursor:pointer;
+  }
+  .s-row:last-child{border-bottom:none}
+  .s-clear{background:transparent; color:#d29922; border:1px solid #30363d;
+    border-radius:7px; padding:5px 10px; font:inherit; font-size:11.5px; cursor:pointer}
+  .s-clear:hover{border-color:#d29922}
+  .s-tx{display:flex; flex-direction:column; min-width:0}
+  .s-name{font-size:12.5px}
+  .s-sub{font-size:10.5px; color:var(--dim); margin-top:1px}
+  .s-row input[type=checkbox]{display:none}
+  .sw{
+    width:34px; height:20px; border-radius:10px; background:#30363d;
+    position:relative; flex:none; transition:background .18s;
+  }
+  .sw::after{
+    content:""; position:absolute; top:2.5px; left:3px; width:15px; height:15px;
+    border-radius:50%; background:#8b949e; transition:left .18s, background .18s;
+  }
+  input:checked + .sw{background:rgba(63,185,80,.4)}
+  input:checked + .sw::after{left:16px; background:#3fb950}
+  #set-speed{width:110px; accent-color:var(--green); cursor:pointer; flex:none}
+
+  /* ─── ввод ─── */
+  #composer{
+    display:flex; gap:8px; padding:8px 10px; flex:none; align-items:center;
+    background:linear-gradient(180deg, #0e131b, #0b0f15);
+    border-top:1px solid var(--border);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.02);
+  }
+  #inp{
+    flex:1; background:var(--surface); border:1px solid var(--border); border-radius:9px;
+    padding:7px 11px; color:var(--fg); outline:none; font:inherit; user-select:text;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  #inp:focus{
+    border-color:rgba(88,166,255,.55);
+    box-shadow:0 0 0 3px rgba(88,166,255,.12), 0 0 14px rgba(88,166,255,.07);
+  }
+  #inp::placeholder{color:var(--dim)}
+  #btn-send{
+    color:var(--blue); border-radius:9px;
+    box-shadow:inset 0 0 0 1px rgba(88,166,255,.0); transition:all .15s;
+  }
+  #btn-send:hover{
+    background:rgba(88,166,255,.14); color:#79b8ff; transform:translateY(-1px);
+    box-shadow:0 3px 10px rgba(88,166,255,.15);
+  }
+
+  /* ─── свернутый режим ─── */
+  body.collapsed #feed, body.collapsed #composer, body.collapsed #accent{display:none}
+</style>
+</head>
+<body>
+<div id="app" class="st-idle">
+  <header id="hdr" class="pywebview-drag-region">
+    <div id="indicator" class="st-idle" title="Перебить речь">
+      <div class="orbit"><i></i><i></i><i></i></div>
+      <div class="core"></div>
+      <div class="moon"></div>
+      <div class="wave"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <span id="name">Эра</span>
+    <span id="state">загрузка…</span>
+    <span id="hint"></span>
+    <button id="btn-gear" title="Настройки">⚙</button>
+    <div id="btns">
+      <button id="btn-mic" title="Пауза прослушивания (Ctrl+Alt+M)">🎙</button>
+      <button id="btn-min" title="Свернуть / развернуть">–</button>
+      <button id="btn-x" title="Выход">×</button>
+    </div>
+  </header>
+  <div id="accent"></div>
+  <main id="feed"></main>
+  <footer id="composer">
+    <input id="inp" type="text" placeholder="Спроси текстом…" autocomplete="off" spellcheck="false">
+    <button id="btn-send" title="Отправить (Enter)">➤</button>
+  </footer>
+  <div id="settings" class="hidden">
+    <div class="s-head"><span>Настройки</span><button id="btn-s-close" title="Закрыть">✕</button></div>
+    <div class="s-body">
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Микрофон</span>
+        <span class="s-sub">выключить — ушла в тишину</span></span>
+        <input type="checkbox" id="set-mic"><span class="sw"></span>
+      </label>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Триггер «Эра»</span>
+        <span class="s-sub">отвечать только после обращения по имени</span></span>
+        <input type="checkbox" id="set-wake"><span class="sw"></span>
+      </label>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Только мой голос</span>
+        <span class="s-sub">чужие голоса игнорировать</span></span>
+        <input type="checkbox" id="set-owner"><span class="sw"></span>
+      </label>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Перебивание речью</span>
+        <span class="s-sub">«замолчи» останавливает ответ</span></span>
+        <input type="checkbox" id="set-bargein"><span class="sw"></span>
+      </label>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Мгновенная озвучка</span>
+        <span class="s-sub">начинает говорить до конца раздумья</span></span>
+        <input type="checkbox" id="set-stream"><span class="sw"></span>
+      </label>
+      <div class="s-row">
+        <span class="s-tx"><span class="s-name">Скорость речи</span>
+        <span class="s-sub" id="speed-val">1×</span></span>
+        <input type="range" id="set-speed" min="0.7" max="1.5" step="0.05" value="1">
+      </div>
+      <div class="s-row">
+        <span class="s-tx"><span class="s-name">История диалога</span>
+        <span class="s-sub">убрать сообщения из окна и памяти диалога</span></span>
+        <button class="s-clear" id="set-clear-dialog" type="button">Очистить</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  const $ = id => document.getElementById(id);
+  let collapsed = false, api = null, dayShown = false;
+
+  const STATES = {
+    idle:      {dot:"#8b949e", label:"ждёт"},
+    loading:   {dot:"#8b949e", label:"загрузка…"},
+    listening: {dot:"#58a6ff", label:"слушаю…"},
+    thinking:  {dot:"#d29922", label:"думаю…"},
+    speaking:  {dot:"#3fb950", label:"говорю"},
+    paused:    {dot:"#f85149", label:"не слушаю"},
+  };
+
+  function setState(name){
+    const s = STATES[name] || STATES.idle;
+    $("state").textContent = s.label;
+    $("state").style.color = s.dot;
+    $("btn-mic").textContent = name === "paused" ? "🔇" : "🎙";
+    const st = STATES[name] ? name : "idle";
+    const ind = $("indicator"), app = $("app");
+    ind.className = "st-" + st;
+    app.className = "st-" + st;  // акцентная линия и shimmer живут на #app
+    document.documentElement.style.setProperty("--orb", s.dot);
+    document.documentElement.style.setProperty("--orb-soft", s.dot + "55");
+  }
+
+  // ── орб: уровень микрофона и всплески речи ──
+  let lastRipple = 0, prevLvl = 0;
+  function setLevel(v){
+    const ind = $("indicator");
+    ind.style.setProperty("--lvl", (+v).toFixed(3));
+    const now = performance.now();
+    if (v > 0.32 && v > prevLvl + 0.08 && now - lastRipple > 260
+        && ind.classList.contains("st-listening")){
+      lastRipple = now;
+      const r = document.createElement("span");
+      r.className = "ripple";
+      r.addEventListener("animationend", () => r.remove());
+      ind.appendChild(r);
+    }
+    prevLvl = v;
+  }
+  function burst(){
+    const w = document.querySelector("#indicator .wave");
+    if (!w) return;
+    w.classList.remove("loud"); void w.offsetWidth;  // перезапуск анимации
+    w.classList.add("loud");
+    setTimeout(() => w.classList.remove("loud"), 450);
+  }
+
+  function hhmm(){
+    return new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+  }
+
+  function ensureDay(){
+    if (dayShown) return;
+    dayShown = true;
+    const d = document.createElement("div");
+    d.className = "day"; d.textContent = "сегодня";
+    $("feed").appendChild(d);
+  }
+
+  function addMsg(kind, text, icon, detail){
+    const feed = $("feed");
+    ensureDay();
+    if (kind === "tool"){
+      const d = document.createElement("div");
+      d.className = "tool"; d.title = hhmm();
+      const hd = document.createElement("div");
+      hd.className = "hd";
+      const ico = document.createElement("span");
+      ico.className = "ico"; ico.textContent = icon || "⚙";
+      const v = document.createElement("span");
+      v.className = "verb"; v.textContent = text;
+      const st = document.createElement("span");
+      st.className = "st"; st.textContent = "✓";
+      hd.append(ico, v, st);
+      d.appendChild(hd);
+      if (detail){
+        const a = document.createElement("div");
+        a.className = "arg"; a.textContent = detail;  // полный текст, переносится
+        d.appendChild(a);
+      }
+      feed.appendChild(d);
+    } else if (kind === "user" || kind === "era"){
+      const m = document.createElement("div");
+      m.className = "msg " + kind;
+      m.textContent = text;
+      m.dataset.time = hhmm();
+      feed.appendChild(m);
+    } else {
+      const d = document.createElement("div");
+      d.className = kind;  // sys | err
+      d.textContent = text;
+      feed.appendChild(d);
+    }
+    while (feed.children.length > 200) feed.removeChild(feed.firstChild);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function markToolDone(){
+    const chips = document.querySelectorAll("#feed .tool:not(.done)");
+    const chip = chips[chips.length - 1];
+    if (!chip) return;
+    chip.classList.add("done");  // ✓ в шапке карточки проявится через CSS
+  }
+
+  function addLnk(p){
+    const feed = $("feed");
+    ensureDay();
+    const d = document.createElement("div");
+    d.className = "lnk"; d.title = p.target;
+    const ico = document.createElement("span");
+    ico.className = "l-ico"; ico.textContent = "🔗";
+    const tx = document.createElement("div");
+    tx.className = "l-tx";
+    const nm = document.createElement("span");
+    nm.className = "l-name"; nm.textContent = p.text;
+    const sub = document.createElement("span");
+    sub.className = "l-sub"; sub.textContent = p.target.replace(/^https?:\/\//, "");
+    tx.append(nm, sub);
+    d.append(ico, tx);
+    d.onclick = () => api && api.open_path(p.target);  // файл/папку/сайт — открыть
+    feed.appendChild(d);
+    while (feed.children.length > 200) feed.removeChild(feed.firstChild);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  // ── служебная подсказка в заголовке, справа от имени ──
+  let hintTimer = null;
+  function showHint(t){
+    const h = $("hint");
+    h.textContent = t;
+    h.classList.add("show");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => h.classList.remove("show"), 4000);
+  }
+
+  // ── окошко настроек ──
+  async function openSettings(){
+    $("settings").classList.remove("hidden");
+    if (!api) return;
+    try{
+      const s = await api.get_settings();
+      $("set-mic").checked = !!s.mic;
+      $("set-wake").checked = !!s.wake;
+      $("set-owner").checked = !!s.owner;
+      $("set-bargein").checked = !!s.bargein;
+      $("set-stream").checked = !!s.stream;
+      $("set-speed").value = s.speed || 1;
+      $("speed-val").textContent = fmtSpeed(s.speed || 1);
+    }catch(e){ /* панель без голосового цикла — показываем пустой список */ }
+  }
+  function closeSettings(){ $("settings").classList.add("hidden"); }
+  function fmtSpeed(v){ return (+v).toFixed(2).replace(/\.?0+$/, "") + "×"; }
+  $("btn-gear").onclick = () =>
+    $("settings").classList.contains("hidden") ? openSettings() : closeSettings();
+  $("btn-s-close").onclick = closeSettings;
+  const SET_KEYS = [["set-mic", "mic"], ["set-wake", "wake"], ["set-owner", "owner"],
+                    ["set-bargein", "bargein"], ["set-stream", "stream"]];
+  for (const [id, key] of SET_KEYS)
+    $(id).addEventListener("change", e => api && api.set_setting(key, e.target.checked));
+  $("set-speed").addEventListener("input", e => {
+    $("speed-val").textContent = fmtSpeed(e.target.value);
+  });
+  $("set-speed").addEventListener("change", e =>
+    api && api.set_setting("speed", parseFloat(e.target.value)));
+  $("set-clear-dialog").addEventListener("click", async () => {
+    if (!api || !window.confirm("Очистить историю диалога? Сохранённые факты останутся.")) return;
+    const button = $("set-clear-dialog");
+    button.disabled = true;
+    try {
+      const result = await api.set_setting("clear_dialog", true);
+      if (result !== "ок") throw new Error(result);
+      closeSettings();
+      showHint("Диалог очищен");
+    } catch (e) { showHint("Не удалось очистить диалог: " + e); }
+    finally { button.disabled = false; }
+  });
+
+  function clearDialog(){
+    $("feed").replaceChildren();
+    $("inp").value = "";
+    dayShown = false;
+  }
+
+  function addPic(p){
+    const feed = $("feed");
+    ensureDay();
+    const d = document.createElement("div");
+    d.className = "pic"; d.title = "Открыть оригинал";
+    const im = document.createElement("img");
+    im.src = "data:image/jpeg;base64," + p.b64;
+    im.draggable = false;
+    d.appendChild(im);
+    if (p.caption){
+      const c = document.createElement("div");
+      c.className = "cap"; c.textContent = p.caption;
+      d.appendChild(c);
+    }
+    d.onclick = () => api && api.open_image(p.path);  // оригинал в просмотрщике
+    feed.appendChild(d);
+    while (feed.children.length > 200) feed.removeChild(feed.firstChild);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function setCollapsed(c){
+    collapsed = c;
+    document.body.classList.toggle("collapsed", c);
+    $("btn-min").textContent = c ? "+" : "–";
+    if (!c) $("feed").scrollTop = $("feed").scrollHeight;
+  }
+
+  // единая точка приёма событий из Python
+  window.eraEvent = p => {
+    if (p.type === "state") setState(p.state);
+    else if (p.type === "log") addMsg(p.kind, p.text, p.icon, p.detail);
+    else if (p.type === "tool-done") markToolDone();
+    else if (p.type === "level") setLevel(p.v);
+    else if (p.type === "burst") burst();
+    else if (p.type === "img") addPic(p);
+    else if (p.type === "link") addLnk(p);
+    else if (p.type === "hint") showHint(p.text);
+    else if (p.type === "focus-input") $("inp").focus();
+    else if (p.type === "collapse") setCollapsed(p.collapsed);
+    else if (p.type === "clear-dialog") clearDialog();
+  };
+
+  function send(){
+    const v = $("inp").value.trim();
+    if (!v || !api) return;
+    $("inp").value = "";
+    api.send_text(v);
+  }
+
+  window.addEventListener("pywebviewready", () => {
+    api = window.pywebview.api;
+    api.ui_ready();
+  });
+  $("btn-send").onclick = send;
+  $("inp").addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+  $("btn-mic").onclick = () => api && api.toggle_listen();
+  $("btn-min").onclick = () => api && api.toggle_collapse();
+  $("btn-x").onclick = () => api && api.quit_app();
+  $("indicator").onclick = () => api && api.stop_speech();
+  $("hdr").addEventListener("dblclick", () => api && api.toggle_collapse());
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape"){
+      if (!$("settings").classList.contains("hidden")) closeSettings();
+      else if (!collapsed && api) api.toggle_collapse();
+    }
+  });
+</script>
+</body>
+</html>

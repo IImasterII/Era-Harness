@@ -1,0 +1,11 @@
+{
+  "title": "Распространение идеи среди людей",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "share",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Совмещённые снимки до и после",
+  "requires": "graphic.images",
+  "scene": {
+    "graphic": {
+      "kind": "wipe",
+      "images": [
+        "before.png",
+        "after.png"
+      ],
+      "labels": [
+        "После",
+        "До"
+      ]
+    },
+    "lock": true
+  }
+}

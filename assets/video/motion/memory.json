@@ -1,0 +1,14 @@
+{
+  "title": "Перенос блоков памяти через шину",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "memory",
+      "camera": "follow",
+      "anchor": "канал",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "Данные проходят через узкий канал между двумя областями памяти."
+}

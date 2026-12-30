@@ -1,0 +1,82 @@
+
+#micSignal{display:flex;align-items:center;justify-content:center;gap:10px;margin:-5px 0 15px;color:var(--muted);font-size:13px}
+#micSignal[data-issue=true]{color:var(--accent)}
+#micMeter{height:8px;width:96px;accent-color:var(--accent)}
+#micMeter::-webkit-meter-bar{border:0;border-radius:5px;background:var(--field)}
+#micMeter::-webkit-meter-optimum-value{background:var(--accent);border-radius:5px;transition:width .1s}
+#lockCall{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;text-align:left;max-width:360px;width:100%;margin:0 auto 20px;background:var(--card);border:1px solid var(--line);border-radius:19px;line-height:1.3}
+#lockCall strong{font-size:15px;font-weight:600}
+#lockHint{margin-top:4px;font-size:13px}
+.slider{display:block;flex:none;position:relative;width:44px;height:26px;border-radius:20px;background:var(--field);border:1px solid var(--line)}
+.slider:after{content:"";width:18px;height:18px;position:absolute;top:3px;left:3px;border-radius:100%;background:var(--muted);transition:transform .14s}
+#lockCall[aria-checked=true]{border-color:rgba(var(--light),.42)}
+#lockCall[aria-checked=true] .slider{background:var(--accent)}
+#lockCall[aria-checked=true] .slider:after{transform:translateX(18px);background:var(--bg)}
+#login .changeNet{margin:14px auto 0}
+#computer .changeNet{margin:14px 0 0}
+button.changeNet{min-height:42px}
+@media(max-width:365px){#pageTitle{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.wifi{font-size:12px}}
+@media(max-height:665px){.talkPage #welcome:has(#lockCall:not([hidden])) #q-hero{height:18vh}#lockCall{margin-bottom:12px;padding:10px 13px}}
+@media(prefers-reduced-motion:reduce){.slider:after{transition:none}}
+#openTalk,#callBegin{margin:0 auto;gap:10px;border-radius:30px;padding:0 27px;min-height:47px;font-weight:600}
+#openTalk{background:var(--tint);color:var(--accent);border:1px solid rgba(var(--light),.28)}
+#subtitle{margin-bottom:15px}
+#shortcuts{margin-top:18px}
+.talkPage #q-hero{height:clamp(140px,32vh,350px)}
+.talkPage #welcome:before{background:radial-gradient(ellipse 80% 44% at 50% 31%,rgba(var(--light),.095),transparent)}
+.talkPage #tabs{display:none}
+#talk{padding:0 20px 24px;display:flex;flex-direction:column;align-items:center}
+#talkName{font-size:13px;font-weight:500;letter-spacing:.04em;color:var(--accent);margin-bottom:12px;max-width:100%;overflow-wrap:anywhere}
+#talkPhase{font-size:clamp(24px,7.7vw,33px);text-wrap:balance}
+#talkNote{font-size:15px;line-height:1.45;max-width:350px;text-wrap:pretty;min-height:44px;margin:12px auto 24px}
+.talkPage #welcome.withExchange{justify-content:flex-start}
+.talkPage #welcome.withExchange:before{background:linear-gradient(180deg,rgba(var(--light),.045),transparent 135px)}
+.talkPage .withExchange #q-hero,.talkPage .withExchange #talkName{display:none}
+.talkPage .withExchange #talk{padding-top:10px}
+.talkPage .withExchange #talkPhase{display:flex;align-items:center;gap:8px;color:var(--accent);font-family:inherit;font-weight:600;font-size:16px;line-height:1.3;letter-spacing:0}
+.talkPage .withExchange #talkPhase:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px rgba(var(--light),.38)}
+.talkPage .withExchange #talkNote{margin:4px auto 12px;min-height:0;font-size:13px;line-height:1.4;max-width:440px}
+.talkPage .withExchange #micSignal{margin:-4px 0 12px}
+.talkPage #exchange{
+  width:100%;text-align:left;line-height:1.5;overflow-wrap:anywhere;overflow-y:auto;
+  max-height:none;margin-bottom:12px
+}
+.talkPage #exchange.hasAnswer{
+  max-height:max(140px,calc(100vh - var(--call-height) - 200px));
+  max-height:max(140px,calc(100dvh - var(--call-height) - 200px))
+}
+#exchange.moreText{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+#talkUser{margin-left:auto;width:fit-content;max-width:94%;padding:9px 13px;font-size:max(14px,calc(var(--reading-size,16px) - 2px));border-radius:17px 17px 4px 17px;background:var(--field);color:var(--fg)}
+#talkReply:not(:empty){margin-top:14px;font-size:var(--reading-size,16px)}
+.talkPage #sheet .talkDocument{max-height:none;overflow:visible;padding:0 2px;background:none;font-size:var(--reading-size,16px);line-height:1.55}
+#talkOutput>.readVoice{display:flex;width:100%;justify-content:center;min-height:42px;margin:8px 0 0;border-radius:14px;background:var(--tint);color:var(--accent)}
+.talkPage #talkOutput{max-height:none;overflow:visible;margin:0 0 14px}
+.talkPage #talkOutput .chip,.talkPage #talkOutput>.readVoice{min-height:44px}
+.talkPage #talkOutput>.row{flex-wrap:wrap}
+.talkPage #talkOutput>.chip{margin-inline:auto}
+.talkPage #talkNote{margin-block:8px 16px}
+.talkPage #shell{--call-height:calc(110px + env(safe-area-inset-bottom))}
+.talkPage #shell>#callControls{
+  display:flex;flex:none;justify-content:center;align-items:center;gap:6px;
+  position:relative;align-self:center;width:100%;height:var(--call-height);z-index:2;
+  padding:6px 10px calc(8px + env(safe-area-inset-bottom));border-radius:0;border-top:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(var(--light),.04),transparent),var(--bg)
+}
+#callControls:not([hidden])~#mask{bottom:var(--call-height)}
+#callControls:not([hidden])~#toast{bottom:calc(var(--call-height) + 10px)}
+#callControls button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--fg);flex:1;max-width:132px;border-radius:18px}
+#callControls button svg{background:var(--field);border-radius:50%;width:58px;height:58px;padding:17px;color:var(--fg);display:block}
+#callControls #callMute[aria-pressed=true]{color:var(--accent)}
+#callMute[aria-pressed=true] svg{background:var(--tint);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(var(--light),.48)}
+#callControls #callEnd svg{background:var(--accent);color:var(--on-accent);width:76px;border-radius:32px;padding:13px 20px;box-shadow:0 3px 16px rgba(var(--light),.13)}
+@media(max-height:740px){.talkPage #q-hero{height:25vh}#talk{padding-bottom:8px}#openTalk{min-height:40px}#shortcuts{margin-top:12px}}
+@media(max-height:710px){
+  .talkPage #shell{--call-height:calc(88px + env(safe-area-inset-bottom))}
+  #callControls button{gap:6px}
+}
+@media(max-height:420px) and (min-width:460px){
+  .talkPage #shell{--call-height:calc(64px + env(safe-area-inset-bottom))}
+  #callControls button{flex-direction:row;justify-content:center;min-height:48px;max-width:160px}
+  #callControls #callEnd svg{width:54px;padding-inline:12px}
+}
+@media(max-width:345px){#talk{padding-inline:12px}#callControls button{font-size:12px}#talkNote{font-size:14px}}

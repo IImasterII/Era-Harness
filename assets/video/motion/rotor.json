@@ -1,0 +1,14 @@
+{
+  "title": "Поток воздуха через рабочее колесо",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "rotor",
+      "camera": "overhead",
+      "anchor": "поворачивает",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "У оси поток поворачивает и уходит к краю колеса."
+}

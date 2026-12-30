@@ -1,0 +1,21 @@
+{
+  "title": "Сравнение замеров",
+  "requires": "graphic.values",
+  "scene": {
+    "graphic": {
+      "kind": "bars",
+      "title": "Длительность",
+      "unit": " с",
+      "labels": [
+        "До",
+        "После"
+      ],
+      "values": [
+        5,
+        2
+      ],
+      "highlight": 1
+    },
+    "lock": true
+  }
+}

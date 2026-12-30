@@ -1,0 +1,125 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "audio\\Stable-Audio-3-small-sfx\\model.safetensors"
+    },
+    "_meta": {
+      "title": "Модель: Stable Audio 3 small-sfx",
+      "comment": "Выходы: MODEL (слот 0), CLIP (слот 1), VAE (слот 2). 13.12.2026: имя файла переписано с обратными слэшами — API-валидация ComfyUI сверяет строку точно и прямые слэши отбрасывает."
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "audio\\Stable-Audio-3-small-sfx\\t5gemma-b-b-ul2\\t5gemma_b_b_ul2_repack.safetensors",
+      "type": "stable_audio",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "Энкодер: T5-Gemma (тип stable_audio)",
+      "comment": "13.12.2026: используем файл-репак t5gemma_b_b_ul2_repack.safetensors — в оригинальном HF-файле model.safetensors нет тензора spiece_model, который ComfyUI берёт из самого safetensors, поэтому загрузка падала («invalid tokenizer»). Репак собран скриптом workflows\\audio\\репак-энкодера-aud01.py из наших же файлов (веса + tokenizer.model), ничего из сети не качалось."
+    }
+  },
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Промпт",
+      "comment": "Опишите по-английски источник звука, материал, движение и характер."
+    }
+  },
+  "4": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Негативный промпт",
+      "comment": "В официальном шаблоне Stable Audio 3 негатив пустой."
+    }
+  },
+  "5": {
+    "class_type": "EmptyLatentAudio",
+    "inputs": {
+      "seconds": 10.0,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Длительность (секунды)",
+      "comment": "small-sfx рассчитан на эффекты и эмбиент до 2 минут (120 с). Для фоли: 2–10 секунд."
+    }
+  },
+  "6": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 42,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "lcm",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "3",
+        0
+      ],
+      "negative": [
+        "4",
+        0
+      ],
+      "latent_image": [
+        "5",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Шаги и сид",
+      "comment": "Stable Audio 3 small-sfx после дообучения использует 8 шагов, CFG 1, lcm, simple."
+    }
+  },
+  "7": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": [
+        "6",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "Декод аудио"
+    }
+  },
+  "8": {
+    "class_type": "SaveAudioAdvanced",
+    "inputs": {
+      "audio": [
+        "7",
+        0
+      ],
+      "filename_prefix": "audio/stable_audio_sfx",
+      "format": "flac"
+    },
+    "_meta": {
+      "title": "Сохранить звук",
+      "comment": "13.12.2026: format в API-формате — простая строка «flac», вложенный словарь из UI-шаблона не доходит до узла."
+    }
+  }
+}

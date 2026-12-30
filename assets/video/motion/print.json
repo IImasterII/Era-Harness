@@ -1,0 +1,14 @@
+{
+  "title": "Печать на 3D-принтере",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "print",
+      "camera": "profile",
+      "anchor": "слой",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "Сопло проходит контур, поднимается на слой и повторяет движение."
+}

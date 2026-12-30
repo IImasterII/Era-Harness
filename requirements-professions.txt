@@ -1,0 +1,6 @@
+# Optional, verified on Windows x64 with CPython 3.11. See AI-SETUP.md.
+python-pptx==1.0.2
+# Keep the NumPy 1.x constraint from pyproject.toml during a separate uv pip install.
+numpy<2
+cadquery==2.4.0
+nlopt==2.7.1

@@ -1,0 +1,14 @@
+{
+  "title": "Дерево решений и маршруты",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "paths",
+      "camera": "follow",
+      "anchor": "маршрут",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "Из множества путей выделяется один маршрут."
+}

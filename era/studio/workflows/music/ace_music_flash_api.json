@@ -1,0 +1,119 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "music\\ACE-Music-V1-Flash-comfy\\checkpoints\\ace_music_v1_flash_int8_convrot.safetensors"
+    },
+    "_meta": {
+      "title": "Модель: ACE Music V1 Flash int8",
+      "comment": "Выходы: MODEL (слот 0), CLIP (слот 1), VAE (слот 2). 13.12.2026: имя файла переписано с обратными слэшами — API-валидация ComfyUI сверяет строку точно и прямые слэши отбрасывает."
+    }
+  },
+  "2": {
+    "class_type": "TextEncodeAceMusicFlash",
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "caption": "A nostalgic 1960s-inspired space-age lounge instrumental, retro-futuristic and optimistic. Soft analog synth pads, gentle muted brass phrases and a theremin-like lead line over a warm upright bass, light hand percussion and audible tape hiss, 85 BPM, 4/4. Structure: an 8-bar intro with a lone synth line, an A/B main theme with call-and-response between brass and synth, a short bridge with glockenspiel sparkles, and a calm fade-out ending. Production: warm vintage tape saturation, soft wide stereo, no drums heavier than a brushed snare.",
+      "lyrics": "",
+      "duration": 30.0,
+      "seed": 42,
+      "use_abc": true,
+      "abc": ""
+    },
+    "_meta": {
+      "title": "Описание песни",
+      "comment": "caption — подробное английское описание (жанр, вокал/инструменты, структура, продакшн). lyrics: текст песни с метками [Verse]/[Chorus], пусто = инструментал. use_abc=True: модель сначала сочинит партитуру ABC. duration — максимум секунд (песня может кончиться раньше); до 600 с (10 минут), 48 кГц стерео (заявлено). Официальный шаблон дополнительно ставит узел AceMusicFlashGenerateABC — он нужен, если хочется видеть и править партитуру руками; в автоматизации достаточно этого узла."
+    }
+  },
+  "3": {
+    "class_type": "ConditioningZeroOut",
+    "inputs": {
+      "conditioning": [
+        "2",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Негатив (пустой)"
+    }
+  },
+  "4": {
+    "class_type": "EmptyAceMusicFlashLatentAudio",
+    "inputs": {
+      "seconds": [
+        "2",
+        1
+      ],
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "Длительность (авто)",
+      "comment": "Секунды приходят из узла «Описание песни» (его второй выход)."
+    }
+  },
+  "5": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 42,
+      "steps": 15,
+      "cfg": 1.0,
+      "sampler_name": "ab3",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "negative": [
+        "3",
+        0
+      ],
+      "latent_image": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Шаги и сид",
+      "comment": "По официальному шаблону: 15 шагов, cfg 1, сэмплер ab3; модель идёт в KSampler напрямую."
+    }
+  },
+  "6": {
+    "class_type": "VAEDecodeAudio",
+    "inputs": {
+      "samples": [
+        "5",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "Декод аудио"
+    }
+  },
+  "7": {
+    "class_type": "SaveAudioAdvanced",
+    "inputs": {
+      "audio": [
+        "6",
+        0
+      ],
+      "filename_prefix": "music/ace_music_flash",
+      "format": "flac"
+    },
+    "_meta": {
+      "title": "Сохранить трек",
+      "comment": "13.12.2026: format в API-формате — простая строка; mp3 потребовал бы отдельное поле quality (V0/128k/320k). Ставим flac — без потерь при дальнейшей нормализации."
+    }
+  }
+}

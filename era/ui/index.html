@@ -1,0 +1,3530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Эра</title>
+<style>
+  /* ── цветовые профили: лёд (по умолчанию) / медь / изумруд ──
+     Переключение: класс на body + карты состояний в JS (THEMES).
+     Поверхности — плоские заливки + тонкие линии, без градиентных коробок. */
+  :root{
+    --bg:#0c1418; --surface:#132028; --border:#24404c; --surface2:#0f1a20;
+    --fg:#e4eef2; --dim:#8aa3ae;
+    --blue:#58a6ff; --green:#56d4c8; --amber:#5ac8d8; --purple:#a371f7; --red:#f85149;
+    --orb:#8aa3ae; --orb-soft:#8aa3ae55;
+    --bg-grad:
+      radial-gradient(120% 60% at 50% -10%, #132430 0%, transparent 60%),
+      linear-gradient(180deg, #0a1216 0%, #0c1418 55%, #0e1a20 100%);
+    --hdr-grad: linear-gradient(180deg, #16262e 0%, #12202a 100%);
+    --composer-grad: linear-gradient(180deg, #0d181e, #0a1216);
+    --user-fill: rgba(88,166,255,.07);  --user-line: rgba(88,166,255,.15);
+    --era-fill: rgba(90,200,216,.07);   --era-line: rgba(90,200,216,.17);
+    --tool-fill: rgba(90,200,216,.055); --tool-line: rgba(90,200,216,.14);
+    --tool-glow: rgba(90,200,216,.18);
+    --marker: rgba(90,200,216,.8);
+    --hairline: rgba(255,255,255,.05);
+  }
+  body.theme-copper{
+    --bg:#0d1220; --surface:#151c2b; --border:#28324a; --surface2:#101624;
+    --fg:#e9edf5; --dim:#8c96ab;
+    --blue:#7aa2e8; --green:#e2b268; --amber:#d8a85a; --purple:#a78bfa; --red:#e25848;
+    --orb:#8c96ab; --orb-soft:#8c96ab55;
+    --bg-grad:
+      radial-gradient(120% 60% at 50% -10%, #141c30 0%, transparent 60%),
+      linear-gradient(180deg, #0c111d 0%, #0d1220 55%, #0f1526 100%);
+    --hdr-grad: linear-gradient(180deg, #1b2436 0%, #151d2e 100%);
+    --composer-grad: linear-gradient(180deg, #0f1522, #0b101b);
+    --user-fill: rgba(122,162,232,.08); --user-line: rgba(122,162,232,.16);
+    --era-fill: rgba(216,168,90,.09);   --era-line: rgba(216,168,90,.18);
+    --tool-fill: rgba(167,139,250,.07); --tool-line: rgba(167,139,250,.16);
+    --tool-glow: rgba(167,139,250,.20);
+    --marker: rgba(216,168,90,.8);
+    --hairline: rgba(255,255,255,.05);
+  }
+  body.theme-emerald{
+    --bg:#0d1117; --surface:#161b22; --border:#262c36; --surface2:#10151d;
+    --fg:#e6edf3; --dim:#8b949e;
+    --blue:#58a6ff; --green:#3fb950; --amber:#d29922; --purple:#a371f7; --red:#f85149;
+    --bg-grad:
+      radial-gradient(120% 60% at 50% -10%, #131a24 0%, transparent 60%),
+      linear-gradient(180deg, #0c1016 0%, #0d1117 55%, #0f141c 100%);
+    --hdr-grad: linear-gradient(180deg, #1a2029 0%, #151b23 100%);
+    --composer-grad: linear-gradient(180deg, #0e131b, #0b0f15);
+    --user-fill: rgba(88,166,255,.08);  --user-line: rgba(88,166,255,.16);
+    --era-fill: rgba(63,185,80,.08);    --era-line: rgba(63,185,80,.17);
+    --tool-fill: rgba(163,113,247,.06); --tool-line: rgba(163,113,247,.15);
+    --tool-glow: rgba(163,113,247,.20);
+    --marker: rgba(63,185,80,.75);
+    --hairline: rgba(255,255,255,.045);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--fg); overflow:hidden;
+    font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+    user-select:none; cursor:default;
+    background:var(--bg-grad);
+  }
+  #app{display:flex; flex-direction:column; height:100vh; border:1px solid var(--border); position:relative}
+
+  /* ─── заголовок ─── */
+  #hdr{
+    display:flex; align-items:center; gap:9px; height:44px; flex:none;
+    /* слева 20px — место под уголок растягивания в углу */
+    padding:0 6px 0 20px; position:relative;
+    background:var(--hdr-grad);
+    border-bottom:1px solid var(--border);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  #name{font-weight:650; font-size:13.5px; letter-spacing:.2px}
+  #state{color:var(--dim); font-size:11px; letter-spacing:.3px; transition:color .3s; font-variant-numeric:tabular-nums}
+  /* служебные подсказки («не мой человек», «скажи Эра») — здесь, не в чате */
+  #hint{
+    color:var(--amber); font-size:11.5px; margin-left:2px;
+    max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    opacity:0; transition:opacity .25s;
+  }
+  #hint.show{opacity:.95}
+
+  /* акцентная линия состояния: цвет орба, при работе — бегущий блик */
+  #accent{
+    height:2px; flex:none; position:relative; overflow:hidden;
+    background:linear-gradient(90deg, transparent 2%, var(--orb,#8b949e) 50%, transparent 98%);
+    opacity:.55; transition:opacity .3s;
+  }
+  #app.st-thinking #accent, #app.st-loading #accent{opacity:.9}
+  #app.st-thinking #accent::after, #app.st-loading #accent::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(100deg, transparent 30%, #ffffff66 50%, transparent 70%);
+    transform:translateX(-100%);
+    animation:shimmer 1.8s ease-in-out infinite;
+  }
+  @keyframes shimmer{to{transform:translateX(100%)}}
+
+  #btns{display:flex; opacity:.3; transition:opacity .15s}
+  #hdr:hover #btns, #hdr:focus-within #btns{opacity:1}
+  button{
+    background:none; border:none; color:var(--dim); cursor:pointer;
+    width:27px; height:27px; border-radius:8px; line-height:1;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-family:inherit; transition:background .12s, color .12s;
+  }
+  button svg{width:15px; height:15px; display:block}
+  button:hover{background:var(--hairline); color:var(--fg)}
+  :is(button, input, textarea, summary, a):focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+  button:active{transform:none}
+  #btn-x:hover{color:var(--red)}
+
+  /* уголок растягивания окна: в левом верхнем углу — правый низ окна закреплён,
+     тянуть можно влево-вверх, вслед за курсором */
+  #grip{
+    position:absolute; left:0; top:0; width:16px; height:16px; z-index:9;
+    cursor:nwse-resize; opacity:0; transition:opacity .2s;
+  }
+  #grip::before{
+    content:""; position:absolute; left:3px; top:3px; width:8px; height:8px;
+    border-left:2px solid var(--dim); border-top:2px solid var(--dim);
+    border-radius:2px 0 0 0;
+  }
+  #app:hover #grip{opacity:.55}
+  #grip:hover{opacity:1 !important}
+  body.collapsed #grip{display:none}
+
+  /* ─── живой орб ─── */
+  #indicator{
+    --lvl:.15;  /* уровень микрофона 0..1 — ставит setLevel */
+    position:relative; width:36px; height:32px; flex:none;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  /* гало: цвет состояния разливается за орбом */
+  #indicator::before{
+    content:""; position:absolute; inset:-7px; border-radius:50%;
+    background:radial-gradient(circle, var(--orb-soft) 0%, transparent 65%);
+    opacity:.35; transition:opacity .3s;
+  }
+  #indicator.st-listening::before{opacity:calc(.2 + var(--lvl) * .8)}
+  #indicator.st-thinking::before{opacity:.7}
+  #indicator .core{
+    width:12px; height:12px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffffff38, var(--orb) 62%);
+    box-shadow:0 0 9px var(--orb-soft), inset 0 -1px 2px rgba(0,0,0,.25);
+    transition:transform .12s ease-out, box-shadow .3s, background .3s;
+    z-index:2;
+  }
+  #indicator .orbit{
+    position:absolute; inset:1px; display:none;
+    animation:orbrot 1.7s linear infinite; z-index:1;
+  }
+  #indicator .orbit i{position:absolute; inset:0}
+  #indicator .orbit i::before{
+    content:""; position:absolute; top:-1px; left:calc(50% - 2px);
+    width:4px; height:4px; border-radius:50%; background:var(--orb);
+    box-shadow:0 0 5px var(--orb-soft);
+  }
+  #indicator .orbit i:nth-child(2){transform:rotate(120deg)}
+  #indicator .orbit i:nth-child(3){transform:rotate(240deg)}
+  @keyframes orbrot{to{transform:rotate(360deg)}}
+  #indicator .wave{display:none; align-items:flex-end; gap:2px; height:15px; z-index:2}
+  #indicator .wave i{
+    width:3px; height:5px; border-radius:1.5px; background:var(--orb);
+    box-shadow:0 0 6px var(--orb-soft); animation:weq .85s ease-in-out infinite;
+  }
+  #indicator .wave i:nth-child(2){animation-delay:.12s}
+  #indicator .wave i:nth-child(3){animation-delay:.24s}
+  #indicator .wave i:nth-child(4){animation-delay:.36s}
+  @keyframes weq{0%,100%{height:5px} 50%{height:14px}}
+  #indicator .wave.loud i{animation-duration:.38s}
+  #indicator .ripple{
+    position:absolute; width:14px; height:14px; border-radius:50%;
+    border:1.5px solid var(--orb); opacity:0; z-index:0;
+    animation:rip .95s ease-out forwards; pointer-events:none;
+  }
+  @keyframes rip{0%{transform:scale(.7);opacity:.75} 100%{transform:scale(2.7);opacity:0}}
+  #indicator .moon{
+    display:none; position:absolute; width:9px; height:9px; border-radius:50%;
+    background:var(--bg); transform:translate(3.5px,-3.5px); z-index:3;
+  }
+  /* дыхание в покое / при загрузке пульс чаще */
+  #indicator.st-idle .core{animation:breath 4s ease-in-out infinite}
+  #indicator.st-loading .core{animation:breath 1.6s ease-in-out infinite}
+  @keyframes breath{
+    0%,100%{transform:scale(1); box-shadow:0 0 6px var(--orb-soft)}
+    50%{transform:scale(1.14); box-shadow:0 0 13px var(--orb-soft)}
+  }
+  /* слушаю: ядро дышит вместе с микрофоном + рябь */
+  #indicator.st-listening .core{transform:scale(calc(.55 + var(--lvl) * .85))}
+  /* думаю / работаю: орбитальное кольцо */
+  #indicator.st-thinking .orbit{display:block}
+  /* говорю: волна вместо ядра, всплеск на каждом предложении */
+  #indicator.st-speaking .core{display:none}
+  #indicator.st-speaking .wave{display:flex}
+  /* пауза: приглушённый полумесяц */
+  #indicator.st-paused .core{opacity:.6; transform:scale(.9)}
+  #indicator.st-paused .moon{display:block}
+  #indicator.st-paused::before{opacity:.15}
+
+  /* ─── лента ─── */
+  #feed{flex:1; overflow-y:auto; padding:9px 11px; display:flex; flex-direction:column; gap:6px}
+  #feed::-webkit-scrollbar{width:6px}
+  #feed::-webkit-scrollbar-thumb{background:rgba(255,255,255,.13); border-radius:3px}
+  #feed::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.24)}
+  #feed::-webkit-scrollbar-track{background:transparent}
+
+  .day{
+    text-align:center; color:var(--dim); font-size:10px; letter-spacing:.8px;
+    text-transform:uppercase; display:flex; align-items:center; gap:10px; margin:2px 0;
+  }
+  .day::before, .day::after{content:""; flex:1; height:1px; background:var(--hairline)}
+
+  .msg{
+    /* пузырь облегает текст и НЕ растягивается до края рамки:
+       короткая реплика — компактная, длинная переносится по удобной мере */
+    max-width:min(100%, 62ch); padding:7px 12px 6px; border-radius:12px; white-space:pre-wrap;
+    word-break:break-word; cursor:default; position:relative;
+    transition:box-shadow .15s, background .15s;
+    animation:pop .18s ease-out;
+  }
+  .msg:hover{box-shadow:0 2px 10px rgba(0,0,0,.22)}
+  .msg.user{
+    align-self:flex-end;
+    margin-top:9px;  /* начало нового хода: пара вопрос-ответ держится вместе */
+    background:var(--user-fill);
+    border:1px solid var(--user-line); border-radius:12px;
+    font-size:12.5px;
+  }
+  .msg.era{
+    align-self:flex-start;
+    background:var(--era-fill);
+    border:1px solid var(--era-line); border-radius:12px;
+    font-size:13.5px; line-height:1.55;
+  }
+  .msg::after{
+    content:attr(data-time); display:block; font-size:9.5px; color:var(--dim);
+    opacity:0; text-align:right; margin-top:2px; transition:opacity .15s;
+    font-variant-numeric:tabular-nums;
+  }
+  .msg:hover::after{opacity:.6}
+  @keyframes pop{from{opacity:0; transform:translateY(5px)} to{opacity:1; transform:none}}
+
+  /* ── markdown-вёрстка ответов ── */
+  .msg.era .md{white-space:normal}
+  .md p{margin:0 0 5px}
+  .md p:last-child{margin-bottom:0}
+  .md h1,.md h2,.md h3,.md h4{
+    margin:7px 0 4px; line-height:1.3; font-weight:600; color:var(--fg)}
+  .md h1{font-size:15px} .md h2{font-size:14px}
+  .md h3{font-size:13px} .md h4{font-size:12.5px}
+  .md h1:first-child,.md h2:first-child,.md h3:first-child{margin-top:0}
+  .md ul,.md ol{margin:3px 0 6px; padding-left:20px}
+  .md li{margin:2px 0}
+  .md li::marker{color:var(--marker)}  .md code{
+    font:12px/1.4 Consolas,"Cascadia Mono",monospace;
+    background:#1c2128; border:1px solid #2d333b; border-radius:5px;
+    padding:1px 5px; color:var(--blue); white-space:pre-wrap}
+  .md .codewrap{position:relative; margin:6px 0}
+  .md .codewrap pre{
+    margin:0; background:#0b0f14; border:1px solid #2d333b; border-radius:8px;
+    padding:8px 10px; overflow:auto; max-height:clamp(180px, 38vh, 320px); cursor:pointer;
+    font:12px/1.5 Consolas,"Cascadia Mono",monospace; color:#c9d1d9}
+  .md .codewrap pre.open{max-height:none}
+  .md .codewrap pre::-webkit-scrollbar{height:7px; width:7px}
+  .md .codewrap pre::-webkit-scrollbar-thumb{background:#30363d; border-radius:4px}
+  .md .codewrap .cbtn{
+    position:absolute; top:5px; right:5px; font-size:10px; padding:2px 7px;
+    border-radius:5px; background:var(--surface); color:var(--dim); opacity:0;
+    border:none; cursor:pointer; transition:opacity .15s}
+  .md .codewrap:hover .cbtn{opacity:1}
+  .md .codewrap .cbtn:hover{color:var(--fg); background:#30363d}
+  .md blockquote{
+    margin:5px 0; padding:3px 10px; border-left:2px solid rgba(63,185,80,.5);
+    color:var(--dim)}
+  .md a{color:var(--blue); text-decoration:none; border-bottom:1px dotted rgba(88,166,255,.5);
+    cursor:pointer}
+  .md a:hover{border-bottom-style:solid}
+  .md hr{border:none; border-top:1px solid var(--border); margin:7px 0}
+  .md table{border-collapse:collapse; margin:5px 0; font-size:12px;
+    display:block; max-width:100%; overflow-x:auto}  /* широкая — скролл внутри пузыря */
+  .md th,.md td{border:1px solid var(--border); padding:3px 8px; text-align:left}
+  .md th{background:var(--surface); font-weight:600}
+  /* копирование всего ответа: кнопка в углу готового пузыря */
+  .msg .mbtn{
+    position:absolute; left:8px; bottom:2px; font-size:10px; padding:2px 7px;
+    border-radius:5px; background:var(--surface); color:var(--dim); opacity:0;
+    border:none; cursor:pointer; transition:opacity .15s; height:auto; width:auto;
+  }
+  .msg:hover .mbtn{opacity:1}
+  .msg .mbtn:hover{color:var(--fg); background:#30363d}
+  /* скорость генерации у стрим-пузыря: «24 ток/с» в правом верхнем углу */
+  .msg .mdspd{
+    position:absolute; top:6px; right:8px; font-size:10px; line-height:1;
+    color:var(--dim); opacity:0; transition:opacity .3s; pointer-events:none;
+    font-variant-numeric:tabular-nums;
+  }
+  .msg .mdspd.on{opacity:.85}
+  /* ремарка комментатора: тихая строка по центру, между сообщений */
+  .note{
+    align-self:center; max-width:92%; margin:3px 0; text-align:center;
+    font-size:11px; font-style:italic; color:var(--dim); line-height:1.35;
+  }
+
+  /* карточка команды: что делает Эра и над чем — полный текст, без обрезки */
+  .tool{
+    align-self:stretch; display:flex; flex-direction:column; gap:2px;
+    background:var(--tool-fill);
+    border:1px solid var(--tool-line);
+    border-left:2px solid var(--tool-line);
+    padding:6px 11px; border-radius:12px;
+    animation:pop .18s ease-out;
+    transition:opacity .3s, border-color .3s, background .3s;
+  }
+  .tool:not(.done){animation:pop .18s ease-out, toolglow 1.7s ease-in-out infinite}
+  @keyframes toolglow{
+    0%,100%{box-shadow:0 0 0 rgba(0,0,0,0); border-left-color:var(--tool-line)}
+    50%{box-shadow:0 0 12px var(--tool-glow); border-left-color:var(--tool-line)}
+  }
+  .tool .hd{display:flex; align-items:center; gap:8px; font-size:12.5px}
+  .tool .ico{font-size:12px; line-height:1; color:var(--dim); display:inline-flex}
+  .tool .ico svg{width:13px; height:13px; display:block}
+  .tool .verb{color:var(--fg); font-weight:600; letter-spacing:.1px}
+  .tool .st{
+    margin-left:auto; color:var(--green); font-size:11px; font-weight:700;
+    opacity:0; transition:opacity .3s;
+  }
+  /* инструмент работает: живые «…» — видно, что Эра не зависла */
+  .tool .st.run{
+    opacity:1; color:var(--dim); font-weight:600;
+    animation:toolPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes toolPulse{0%,100%{opacity:.35}50%{opacity:1}}
+  /* пустой стрим-пузырь: «думаю» — мини-орб в цвете состояния + строки-скелет.
+     Тот же орб, что в заголовке: Эра «крутится» над ответом, а не пишет точки */
+  .think{display:flex; flex-direction:column; gap:13px; padding:8px 4px 5px; min-width:214px}
+  .t-orb{position:relative; width:22px; height:22px; margin:0 auto}
+  .t-orb .t-core{
+    position:absolute; inset:7px; border-radius:50%; background:var(--orb);
+    box-shadow:0 0 10px var(--orb); animation:tpulse 1.5s ease-in-out infinite;
+  }
+  .t-orb i{
+    position:absolute; left:50%; top:50%; width:11px; height:2px; margin:-1px 0 0 -11px;
+    transform-origin:100% center; animation:torbit 2.1s linear infinite;
+  }
+  .t-orb i::after{
+    content:""; position:absolute; left:-2px; top:-1.5px; width:4px; height:4px;
+    border-radius:50%; background:var(--orb); opacity:.85;
+  }
+  .t-orb i:nth-of-type(2){animation-delay:.7s}
+  .t-orb i:nth-of-type(3){animation-delay:1.4s}
+  @keyframes torbit{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
+  @keyframes tpulse{50%{transform:scale(.5); opacity:.55}}
+  .t-lines{display:flex; flex-direction:column; gap:7px}
+  .t-lines i{
+    height:9px; border-radius:5px;
+    background:linear-gradient(100deg, var(--surface) 32%, #454d57 50%, var(--surface) 68%);
+    background-size:220% 100%; animation:tshimmer 1.5s linear infinite;
+  }
+  .t-lines i:nth-child(2){width:82%; animation-delay:.12s}
+  .t-lines i:nth-child(3){width:54%; animation-delay:.24s}
+  @keyframes tshimmer{from{background-position:120% 0} to{background-position:-120% 0}}
+  .tool .arg{
+    color:var(--fg); font-size:12px; line-height:1.45; opacity:.92;
+    white-space:pre-wrap; word-break:break-word;
+    padding:3px 0 1px 19px;
+  }
+  .tool.done{
+    opacity:.55;
+    background:rgba(139,148,158,.05); border-color:rgba(139,148,158,.16);
+    border-left-color:rgba(139,148,158,.4);
+    animation:none; box-shadow:none;
+  }
+  .tool.done .verb{color:var(--dim)}
+  .tool.done .st{opacity:1}
+  .tool.done .ico{filter:grayscale(.6)}
+  /* итог инструмента: успех — зелёный ✓, сбой — красный ✕, пропуск — серый — */
+  .tool.done .st.ok{color:var(--green)}
+  .tool.done .st.err{color:var(--red)}
+  .tool.done .st.skip{color:var(--dim)}
+  .tool.err{
+    border-left-color:rgba(248,81,73,.55); opacity:.8;
+    background:rgba(248,81,73,.05);
+  }
+  .sys{
+    color:var(--dim); font-size:11px; text-align:center; opacity:.85;
+    animation:pop .18s ease-out; padding:0 14px;
+  }
+  .err{
+    color:var(--red); background:rgba(248,81,73,.08); border:1px solid rgba(248,81,73,.22);
+    border-radius:8px; padding:5px 9px; font-size:12px; align-self:stretch;
+    animation:pop .18s ease-out; box-shadow:0 0 12px rgba(248,81,73,.08);
+  }
+  /* карточка-картинка: снимок страницы/экрана; клик — открыть оригинал */
+  .pic{
+    align-self:flex-start; max-width:88%; display:flex; flex-direction:column; gap:4px;
+    background:var(--surface); border:1px solid var(--border); border-radius:11px;
+    padding:6px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.3);
+    animation:pop .18s ease-out; transition:transform .12s, box-shadow .15s,
+      border-color .15s;
+  }
+  .pic:hover{
+    transform:translateY(-1px); box-shadow:0 4px 14px rgba(0,0,0,.42);
+    border-color:rgba(88,166,255,.4);
+  }
+  .pic img{border-radius:7px; display:block; max-width:100%; user-select:none}
+  .pic .cap{color:var(--dim); font-size:11px; padding:0 3px 1px; line-height:1.4}
+  /* карточка-ссылка: файл, папка или сайт; клик — открыть */
+  .lnk{
+    align-self:flex-start; max-width:88%; display:flex; align-items:center; gap:8px;
+    background:var(--surface);
+    border:1px solid var(--hairline); border-radius:12px;
+    padding:6px 10px; cursor:pointer; animation:pop .18s ease-out;
+    transition:background .15s, border-color .15s;
+  }
+  .lnk:hover{background:var(--surface2); border-color:var(--era-line)}
+  .lnk .l-ico{color:var(--dim); display:inline-flex}
+  .lnk .l-ico svg{width:14px; height:14px; display:block}
+  .lnk .l-tx{display:flex; flex-direction:column; min-width:0; flex:1}
+  .lnk .l-name{color:var(--fg); font-size:12px; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; max-width:250px}
+  .lnk .l-sub{color:var(--dim); font-size:10px; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; max-width:250px; font-family:Consolas,monospace}
+  .lnk .l-acts{
+    display:flex; gap:3px; margin-left:6px; flex:none;
+    opacity:0; pointer-events:none; transition:opacity .15s}
+  .lnk:hover .l-acts{opacity:1; pointer-events:auto}
+  .lnk .l-act{
+    width:22px; height:22px; border-radius:6px;
+    background:var(--surface); border:1px solid var(--border); color:var(--dim);
+    display:inline-flex; align-items:center; justify-content:center}
+  .lnk .l-act svg{width:12px; height:12px}
+  .lnk .l-act:hover{color:var(--fg); background:var(--hairline)}
+
+  /* ── лайтбокс картинки ── */
+  #lightbox{
+    position:absolute; inset:0; z-index:20; display:none;
+    flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    background:rgba(5,8,12,.93); padding:14px;
+  }
+  #lightbox.show{display:flex}
+  #lightbox .lb-imgwrap{flex:1; min-height:0; display:flex; align-items:center;
+    justify-content:center; width:100%}
+  #lightbox img{max-width:100%; max-height:100%; border-radius:8px;
+    box-shadow:0 8px 40px rgba(0,0,0,.6); user-select:none}
+  #lightbox .lb-cap{color:var(--dim); font-size:11.5px}
+  #lightbox .lb-btns{display:flex; gap:7px}
+  #lightbox .lb-btns button{
+    width:auto; height:auto; padding:4px 13px; font-size:11.5px;
+    border:1px solid var(--border); border-radius:8px; background:var(--surface);
+    color:var(--fg); font-family:inherit; cursor:pointer}
+  #lightbox .lb-btns button:hover{background:var(--hairline)}
+
+  /* ── вложения: чипы в композере и в ленте ── */
+  #atchips{
+    display:flex; flex-wrap:wrap; gap:5px; padding:6px 10px 0; flex:none}
+  #atchips.hidden{display:none}
+  .atchip{
+    display:inline-flex; align-items:center; gap:5px; max-width:200px;
+    font-size:11px; padding:3px 8px; border-radius:14px; cursor:pointer;
+    background:var(--surface); border:1px solid var(--border); color:var(--fg)}
+  .atchip .a-ico{display:inline-flex} .atchip .a-ico svg{width:11px;height:11px}
+  .atchip .a-name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .atchip .a-x{color:var(--dim); font-size:12px; padding:0 2px; cursor:pointer}
+  .atchip .a-x:hover{color:var(--red)}
+  .msg.user .attrow{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px}
+
+  /* ─── окошко настроек ─── */
+  #settings, #jobs-panel{
+    position:absolute; top:46px; left:0; right:0; bottom:0; z-index:6;
+    background:linear-gradient(180deg, rgba(16,21,29,.97), rgba(10,13,19,.99));
+    display:flex; flex-direction:column; animation:sdown .18s ease-out;
+  }
+  #settings.hidden, #jobs-panel.hidden, body.collapsed #jobs-panel{display:none}
+  #jobs-panel form{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0}
+  #jobs-panel textarea, #jobs-panel input{
+    min-width:0; flex:1; padding:6px 8px; color:var(--fg); background:var(--surface);
+    border:1px solid var(--border); border-radius:7px; font:inherit; user-select:text;
+  }
+  #jobs-panel textarea{min-height:48px; flex-basis:100%; resize:vertical}
+  #job-shift-options{flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px}
+  #job-shift-options[hidden]{display:none}
+  #job-shift-options input{width:5em}
+  #jobs-panel button.job-button{
+    width:auto; height:auto; padding:5px 8px; border:1px solid var(--border);
+    border-radius:7px; font:inherit;
+  }
+  #jobs-message{color:var(--dim); min-height:18px; font-size:11px}
+  .job-card{border-top:1px solid var(--border); padding:9px 0; overflow-wrap:anywhere}
+  .job-card summary{cursor:pointer; color:var(--fg); font-weight:600}
+  .job-card p{margin:6px 0; white-space:pre-wrap; user-select:text}
+  .job-meta{color:var(--dim); font-size:11px}
+  .job-buttons{display:flex; flex-wrap:wrap; gap:6px}
+  #jobs-overview[hidden], #job-inspector[hidden], .job-activity button[hidden]{display:none}
+  .job-activity{display:flex; flex:1; min-height:0; flex-direction:column; overflow-wrap:anywhere}
+  .activity-current{padding:8px 14px; border-bottom:1px solid var(--border); flex:none}
+  .activity-toolbar{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  #activity-status{color:var(--blue); font-weight:600}
+  #activity-now{margin:7px 0 3px; font-weight:600}
+  #activity-stage{margin:0 0 4px; color:var(--dim); font-size:11px}
+  #activity-metrics{margin:0; color:var(--dim); font-size:11px}
+  #activity-scroll{display:block; min-height:0}
+  #activity-plan, #activity-prompt{margin:8px 0; border-bottom:1px solid var(--border); padding-bottom:6px}
+  #activity-plan summary, #activity-prompt summary{cursor:pointer; font-weight:600}
+  #activity-plan ol{margin:6px 0 2px; padding-left:25px; max-height:120px; overflow:auto}
+  #activity-plan li{padding:2px 0}
+  #activity-plan li[data-status="in_progress"]{color:var(--blue); font-weight:600}
+  #activity-plan li[data-status="done"]{color:var(--green)}
+  #activity-request{margin:6px 0; white-space:pre-wrap; user-select:text; max-height:100px; overflow:auto}
+  #activity-plan progress{display:block; width:100%; height:5px; accent-color:var(--green); margin-top:6px}
+  .activity-event{padding:5px 0; border-bottom:1px solid var(--border); color:var(--fg)}
+  .activity-event summary{cursor:pointer}
+  .activity-event time{font-variant-numeric:tabular-nums; color:var(--dim); margin-right:8px; font-size:11px}
+  .activity-event[data-tone="warning"] .activity-label{color:var(--amber)}
+  .activity-event[data-tone="success"] .activity-label{color:var(--green)}
+  .activity-preview{display:block; color:var(--dim); font-size:11px; margin:3px 0 0 14px}
+  .activity-event[open] .activity-preview{display:none}
+  .activity-event pre{white-space:pre-wrap; overflow-wrap:anywhere; user-select:text;
+    margin:6px 0; padding:7px 9px; border-radius:7px; background:var(--surface); font:inherit; font-size:12px}
+  #activity-notice{color:var(--dim); margin:6px 0; font-size:11px}
+  @keyframes sdown{from{opacity:0; transform:translateY(-8px)} to{opacity:1; transform:none}}
+  .s-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 8px 9px 14px; font-weight:600; font-size:13px;
+    border-bottom:1px solid var(--border);
+  }
+  .s-body{flex:1; overflow-y:auto; padding:4px 14px 12px; display:flex; flex-direction:column}
+  .s-body::-webkit-scrollbar{width:8px}
+  .s-body::-webkit-scrollbar-thumb{background:#30363d; border-radius:4px}
+  .s-row{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:9px 2px; border-bottom:1px solid rgba(38,44,54,.55); cursor:pointer;
+  }
+  .s-row:last-child{border-bottom:none}
+  .s-tx{display:flex; flex-direction:column; min-width:0}
+  .s-name{font-size:12.5px}
+  .s-sub{font-size:10.5px; color:var(--dim); margin-top:1px}
+  .s-row input[type=checkbox]{position:absolute; width:1px; height:1px; opacity:0}
+  .s-row input:focus-visible + .sw{outline:2px solid var(--blue); outline-offset:2px}
+  .s-note{color:var(--amber); font-size:11px; padding:8px 2px 0; line-height:1.4}
+  .s-kbd{cursor:default}
+  .s-note.hidden{display:none}
+  .s-clear{background:transparent; color:var(--amber); border:1px solid var(--border);
+    border-radius:7px; padding:5px 10px; font:inherit; font-size:11.5px; cursor:pointer}
+  .s-clear:hover{border-color:var(--amber)}
+  #settings #open-mobile{font:inherit;font-size:12px;width:auto;min-width:78px;flex:none;height:auto;min-height:31px;
+    color:var(--ui-accent,var(--fg));background:var(--surface);
+    border:1px solid var(--border);padding:8px 12px;border-radius:10px;cursor:pointer}
+  #settings #open-mobile:hover{border-color:var(--amber)}
+  .s-pick{background:#30363d; color:inherit; border:1px solid var(--border);
+    border-radius:7px; padding:5px 8px; font:inherit; font-size:11.5px; max-width:46%; cursor:pointer}
+  .s-pick:disabled{opacity:.55; cursor:default}
+  #voice-profile-row[hidden]{display:none}
+  #set-voice-profile{flex:none; width:120px}
+  #set-voice-profile:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+  .sw{
+    width:34px; height:20px; border-radius:10px; background:#30363d;
+    position:relative; flex:none; transition:background .18s;
+  }
+  .sw::after{
+    content:""; position:absolute; top:2.5px; left:3px; width:15px; height:15px;
+    border-radius:50%; background:#8b949e; transition:left .18s, background .18s;
+  }
+  input:checked + .sw{background:var(--era-line)}
+  input:checked + .sw::after{left:16px; background:var(--green)}
+  #set-speed{width:110px; accent-color:var(--green); cursor:pointer; flex:none}
+
+  /* ─── ввод ─── */
+  #composer{
+    display:flex; gap:8px; padding:8px 10px; flex:none; align-items:center;
+    background:var(--composer-grad);
+    border-top:1px solid var(--border);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.02);
+  }
+  #inp{
+    flex:1; min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:9px;
+    padding:7px 11px; color:var(--fg); outline:none; font:inherit; user-select:text;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  #inp:focus{
+    border-color:rgba(88,166,255,.55);
+    box-shadow:0 0 0 3px rgba(88,166,255,.12), 0 0 14px rgba(88,166,255,.07);
+  }
+  #inp::placeholder{color:var(--dim)}
+  #btn-send{
+    color:var(--blue); border-radius:9px;
+    box-shadow:inset 0 0 0 1px rgba(88,166,255,.0); transition:all .15s;
+  }
+  #btn-send:hover{
+    background:rgba(88,166,255,.14); color:#79b8ff; transform:translateY(-1px);
+    box-shadow:0 3px 10px rgba(88,166,255,.15);
+  }
+
+  /* ─── свернутый режим ─── */
+  body.collapsed #feed, body.collapsed #composer, body.collapsed #accent,
+  body.collapsed #atchips{display:none}
+</style>
+<link rel="stylesheet" href="engineering.css">
+<link rel="stylesheet" href="minimal.css">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="capabilities.css">
+<link rel="icon" href="era-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="identity.css">
+<script src="identity.js"></script>
+<link rel="stylesheet" href="quasar.css">
+<link rel="stylesheet" href="era.css">
+<link rel="stylesheet" href="motion.css">
+</head>
+<body class="theme-ice" data-style="era">
+<div id="app" class="st-idle">
+  <header id="hdr" class="pywebview-drag-region">
+    <button id="indicator" class="st-idle" type="button" title="Перебить речь" aria-label="Перебить речь">
+      <img class="era-mark" src="era-mark.svg" alt="" draggable="false">
+    </button>
+    <span id="name"><span id="assistant-name">ЭРА</span><span class="brand-index"> / 01</span></span>
+    <span class="era-wide" id="era-title">Диалог</span>
+    <span id="state">загрузка…</span>
+    <span id="hint"></span>
+    <button id="btn-pause" title="Остановить речь" aria-label="Остановить речь" style="margin-left:auto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round"><path d="M9.2 5.5v13M14.8 5.5v13"/></svg>
+    </button>
+    <div id="btns">
+      <button id="era-files" type="button" class="era-wide" title="Прикрепить файлы к сообщению">
+        <span data-icon="folder"></span>Материалы <span id="era-file-count">0</span>
+      </button>
+      <button id="btn-mic" title="Пауза прослушивания (Ctrl+Alt+M)" aria-label="Включить или выключить микрофон">
+        <svg id="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2.5" width="6" height="11.5" rx="3"/>
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>
+        </svg>
+        <svg id="ic-mic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+             style="display:none">
+          <rect x="9" y="2.5" width="6" height="11.5" rx="3"/>
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M4 4l16 16"/>
+        </svg>
+      </button>
+      <button id="btn-max" title="Развернуть на пол-экрана / вернуть" aria-label="Развернуть окно или вернуть размер">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 4h6v6M20 4l-7.5 7.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>
+        </svg>
+      </button>
+      <button id="btn-min" title="Свернуть / развернуть" aria-label="Свернуть или развернуть панель">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round"><path d="M5 12h14"/></svg>
+      </button>
+      <button id="btn-x" title="Выход" aria-label="Закрыть Эру">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="accent"></div>
+  <nav id="workspace-nav" aria-label="Разделы Эры">
+    <button id="era-new" type="button" class="era-wide" title="Создать фоновую задачу"><span data-icon="plus"></span>Новая задача</button>
+    <button id="btn-dialog" class="nav-item active" type="button" aria-current="page" aria-controls="feed">
+      <span class="era-only" data-icon="chat"></span>Диалог
+    </button>
+    <button id="btn-work" class="nav-item" type="button" aria-controls="work-panel" aria-expanded="false">
+      <span class="era-only" data-icon="grid"></span>Работа<span id="work-dot" class="nav-dot" hidden aria-label="Режим работы включён"></span>
+    </button>
+    <button id="btn-jobs" class="nav-item" type="button" aria-controls="jobs-panel" aria-expanded="false">
+      <span class="era-only" data-icon="checklist"></span>Задачи <span id="jobs-count" hidden></span>
+    </button>
+    <section id="era-shortcuts" class="era-wide" aria-labelledby="era-section">
+      <div class="era-label"><span id="era-section">Режимы</span>
+        <button type="button" id="era-search" title="Найти проект во всех профилях" aria-label="Найти проект во всех профилях"><span data-icon="search"></span></button>
+      </div>
+      <div id="era-list"></div>
+    </section>
+    <button type="button" id="era-projects" class="era-wide nav-item"><span data-icon="folder"></span>Проекты</button>
+    <button id="btn-gear" class="nav-item" type="button" aria-controls="settings" aria-expanded="false">
+      <span class="era-only" data-icon="gear"></span>Настройки
+    </button>
+    <div class="era-wide era-profile"><span aria-hidden="true" id="profile-initial"></span><div><strong id="profile-name">Профиль</strong><small id="profile-model">Локальная модель</small></div></div>
+  </nav>
+  <div id="mode-bar" hidden aria-label="Режим работы">
+    <span id="mode-bar-ico" class="mb-ico" aria-hidden="true"></span>
+    <span id="mode-bar-name"></span>
+    <span id="mode-bar-project"></span>
+    <button id="mode-bar-open" class="work-button" type="button" title="Открыть раздел «Работа»">Изменить</button>
+    <button id="mode-bar-exit" class="work-button" type="button" title="Выйти из режима">Выйти</button>
+  </div>
+  <main id="feed">
+    <section id="welcome" aria-label="Начало работы">
+      <div id="q-hero" aria-hidden="true"></div>
+      <h1><span class="quasar-only">Чем помочь?</span><span class="era-only">Чем займёмся<span id="greeting-name"></span>?</span></h1>
+      <p id="welcome-hint">Напишите сообщение или создайте фоновую задачу.</p>
+      <div class="welcome-actions">
+        <button id="welcome-focus" type="button">Написать сообщение</button>
+        <button id="welcome-jobs" type="button">Фоновая задача</button>
+      </div>
+      <div class="welcome-examples" aria-label="Примеры запросов">
+        <button type="button" data-example="Посчитай 18% от 2450 и округли до рубля">Посчитать процент</button>
+        <button type="button" data-example="Сравни два файла и покажи отличия">Сравнить файлы</button>
+        <button type="button" data-example="Найди в интернете свежие новости о локальных моделях и кратко перескажи">Найти в интернете</button>
+        <button type="button" data-example="Объясни простыми словами, как работают нейросети">Объяснить просто</button>
+      </div>
+    </section>
+  </main>
+  <button id="feed-latest" type="button" hidden aria-label="К последним сообщениям"><span data-icon="down"></span>К последним</button>
+  <div id="atchips" class="hidden"></div>
+  <footer id="composer">
+    <div id="q-voice" aria-hidden="true"></div>
+    <div class="composer-row">
+    <button id="btn-attach" title="Прикрепить файл" aria-label="Прикрепить файл">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.5 11.5 12 20a5.66 5.66 0 0 1-8-8l8.5-8.5a3.77 3.77 0 0 1 5.33 5.33L9.5 17.17a1.89 1.89 0 0 1-2.67-2.67l7.83-7.83"/>
+      </svg>
+    </button>
+    <textarea id="inp" rows="1" placeholder="Задача, вопрос или команда…" aria-label="Сообщение Эре" spellcheck="true"></textarea>
+    <button id="era-mode" type="button" class="era-only" aria-controls="work-panel" title="Выбрать режим работы">
+      <span>Режим работы</span><span data-icon="chevron"></span>
+    </button>
+    <button id="era-mic" type="button" class="era-only" title="Микрофон (Ctrl+Alt+M)" aria-label="Включить или выключить микрофон">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <rect x="9" y="2.5" width="6" height="11.5" rx="3"/>
+        <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/><path class="mic-slash" d="M4 4l16 16"/>
+      </svg>
+    </button>
+    <button id="btn-send" title="Отправить (Enter)" aria-label="Отправить сообщение">
+      <svg class="era-only ic-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20V4M5 11l7-7 7 7"/>
+      </svg>
+      <svg class="ic-send" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M7.2 4.9c0-1.06 1.16-1.71 2.06-1.15l11.02 6.86c.85.53.85 1.75 0 2.28L9.26 19.75c-.9.56-2.06-.09-2.06-1.15V4.9z"/>
+      </svg>
+      <svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="7" y="7" width="10" height="10" rx="2"/>
+      </svg>
+    </button>
+    </div>
+    <div class="era-only" id="era-starters" role="group" aria-label="Начать задачу">
+      <button type="button" data-example="Разбери материалы и выдели главное. "><span data-icon="chart"></span>Анализ</button>
+      <button type="button" data-example="Подготовь документ о "><span data-icon="pen"></span>Документ</button>
+      <button type="button" data-example="Собери ролик о "><span data-icon="movie"></span>Видео</button>
+      <button type="button" data-example="Создай иллюстрацию "><span data-icon="image"></span>Изображение</button>
+    </div>
+    <button type="button" class="era-only" id="era-model" aria-haspopup="dialog" aria-controls="model-dialog">
+      <span>Подключаюсь к модели</span><span data-icon="chevron"></span>
+    </button>
+    <dialog id="model-dialog" aria-labelledby="model-heading">
+      <header><h2 id="model-heading">Выбор модели</h2>
+        <button id="model-close" type="button" aria-label="Закрыть"><span data-icon="close"></span></button>
+      </header>
+      <div id="model-options"></div>
+      <p id="model-state" role="status"></p>
+      <button id="model-api-edit" type="button" hidden><span data-icon="gear"></span>Настроить API</button>
+    </dialog>
+  </footer>
+  <div id="grip" title="Растянуть"></div>
+  <section id="jobs-panel" class="hidden" aria-label="Фоновые задачи">
+    <div class="s-head"><span>Фоновые задачи</span><button id="btn-jobs-close" title="К диалогу" aria-label="Закрыть задачи"><span data-icon="close"></span></button></div>
+    <div id="jobs-overview" class="s-body">
+      <details id="job-create-disclosure">
+        <summary>Новая задача <span data-icon="plus"></span></summary>
+      <form id="job-create">
+        <div class="desk-flow"><button class="job-button" type="button" id="desk-templates">Сценарии работы</button></div>
+        <label for="job-prompt" class="field-label">Описание и критерий результата</label>
+        <textarea id="job-prompt" required aria-label="Описание задачи"
+                  placeholder="Что нужно сделать и как проверить результат?"></textarea>
+        <label><input id="job-shift" type="checkbox"> Режим «Смена»</label>
+        <div id="job-shift-options" hidden>
+          <label>Минимум, ч <input id="job-min" type="text" inputmode="decimal" value="0" required disabled aria-describedby="job-shift-help"></label>
+          <label>Предел, ч <input id="job-max" type="text" inputmode="decimal" placeholder="Без срока" disabled aria-describedby="job-shift-help"></label>
+          <div class="job-meta" id="job-shift-help">Пустой предел — без срока. Например, 1,5 ч — полтора часа. В минимум входит работа с подтверждённым результатом.</div>
+        </div>
+        <label><input id="job-queue" type="checkbox"> Поставить в очередь</label>
+        <div id="dispatch-options" hidden>
+          <label>Приоритет<select id="dispatch-priority">
+            <option value="2">Высокий</option><option value="1" selected>Обычный</option><option value="0">Низкий</option>
+          </select></label>
+          <label>Не раньше<input type="datetime-local" id="dispatch-time"></label>
+          <label class="queue-dep">После успешного завершения<select id="dispatch-after">
+            <option value="">Без зависимости</option>
+          </select></label>
+          <label class="queue-dep"><input type="checkbox" id="dispatch-approval"> После моей приёмки предыдущей задачи</label>
+          <div class="job-meta queue-dep">По одной задаче, пока Эра открыта. Указано местное время.</div>
+        </div>
+        <button class="job-button" type="submit" title="Ctrl+Enter" aria-keyshortcuts="Control+Enter">Запустить задачу</button>
+      </form>
+      </details>
+      <div class="desk-flow"><button type="button" id="desk-backup" class="job-button">Резервные копии</button>
+        <button type="button" id="desk-pause" class="job-button" disabled>Очередь</button></div>
+      <p class="job-meta" id="desk-queue-state" hidden></p>
+      <div id="jobs-message" role="status"></div>
+      <div id="job-filters" role="group" aria-label="Фильтр задач">
+        <button type="button" class="active" data-filter="all" aria-pressed="true">Все</button>
+        <button type="button" data-filter="active" aria-pressed="false">В работе</button>
+        <button type="button" data-filter="attention" aria-pressed="false">На контроле</button>
+        <button type="button" data-filter="history" aria-pressed="false">История</button>
+      </div>
+      <div id="jobs-tools" hidden>
+        <input id="jobs-search" type="search" placeholder="Поиск по задачам и результатам" aria-label="Поиск по задачам">
+        <span id="jobs-totals" class="job-meta"></span>
+      </div>
+      <div id="jobs-list"></div>
+    </div>
+    <section id="job-inspector" class="job-activity" hidden aria-label="Ход работы">
+      <div class="activity-current">
+        <div class="activity-toolbar">
+          <button id="activity-back" class="job-button" type="button"><span data-icon="back"></span>К задачам</button>
+          <span id="activity-status" role="status"></span>
+        </div>
+        <div id="activity-title"></div>
+        <div id="activity-now"></div>
+        <p id="activity-metrics"></p>
+        <details id="activity-prompt">
+          <summary>Задача</summary>
+          <div id="activity-request"></div>
+        </details>
+        <details id="activity-plan" hidden>
+          <summary id="activity-plan-label">План</summary>
+          <progress id="activity-plan-meter" aria-label="Выполненные пункты плана"></progress>
+          <ol id="activity-plan-items"></ol>
+        </details>
+      </div>
+      <div id="activity-scroll" class="s-body" tabindex="0" aria-label="Журнал задачи">
+        <button id="activity-older" class="job-button" type="button" hidden>Показать более ранние события</button>
+        <p id="activity-notice" role="status"></p>
+        <div id="activity-events" aria-label="События"></div>
+      </div>
+      <button id="activity-latest" class="job-button" type="button" hidden><span data-icon="down"></span>К последним событиям</button>
+    </section>
+  </section>
+  <section id="work-panel" class="hidden" aria-label="Работа">
+    <div class="s-head"><span>Работа</span><button id="btn-work-close" title="К диалогу" aria-label="Закрыть раздел «Работа»"><span data-icon="close"></span></button></div>
+    <div id="work-body" class="s-body" tabindex="0">
+      <div id="work-routing" role="group" aria-label="Подбор режима">
+        <button type="button" data-routing="auto"><span data-icon="layers"></span>Авто</button>
+        <button type="button" data-routing="plain"><span data-icon="chat"></span>Без режима</button>
+      </div>
+      <p id="work-intro" class="work-intro">В режиме «Авто» инструменты подбираются по задаче.</p>
+      <button type="button" class="work-button" id="ps-catalog">Найти проект во всех профилях</button>
+      <section id="work-current" class="work-current" hidden aria-label="Текущий режим"></section>
+      <section id="work-modes" aria-label="Режимы работы">
+        <h2 class="work-heading">Режимы</h2>
+        <div id="work-mode-list" class="work-grid"></div>
+      </section>
+      <section id="work-projects" hidden aria-label="Проекты">
+        <h2 class="work-heading">Проекты</h2>
+        <div id="work-project-list"></div>
+      </section>
+    </div>
+  </section>
+  <div id="settings" class="hidden">
+    <div class="s-head"><span>Настройки</span><button id="btn-s-close" title="К диалогу" aria-label="Закрыть настройки"><span data-icon="close"></span></button></div>
+    <div class="s-body">
+      <div class="s-row style-row">
+        <span class="s-name" id="style-label">Стиль окна</span>
+        <div id="style-picker" role="group" aria-labelledby="style-label">
+          <button type="button" data-ui-style="era" aria-pressed="true">Эра</button>
+          <button type="button" data-ui-style="quasar" aria-pressed="false">Квазар</button>
+        </div>
+      </div>
+      <label class="s-row era-only">
+        <span class="s-tx"><span class="s-name">Как к вам обращаться</span>
+        <span class="s-sub">Ваше имя для приветствия. Оно не меняет имя помощника.</span></span>
+        <input type="text" id="display-name" maxlength="40" autocomplete="off" placeholder="Имя">
+      </label>
+      <h2 class="settings-group-title">Голос и управление</h2>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Микрофон</span>
+        <span class="s-sub">выключите для ввода с клавиатуры</span></span>
+        <input type="checkbox" id="set-mic"><span class="sw"></span>
+      </label>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name" id="wake-label">Обращение «Эра»</span>
+        <span class="s-sub">отвечать только после обращения по имени</span></span>
+        <input type="checkbox" id="set-wake"><span class="sw"></span>
+      </label>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Только мой голос</span>
+        <span class="s-sub">чужие голоса игнорировать</span></span>
+        <input type="checkbox" id="set-owner"><span class="sw"></span>
+      </label>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Перебивание речью</span>
+        <span class="s-sub">«Стой» останавливает работу, «замолчи» выключает только текущую озвучку</span></span>
+        <input type="checkbox" id="set-bargein"><span class="sw"></span>
+      </label>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Озвучивать ответы</span>
+        <span class="s-sub">выключи для тихой работы с текстом</span></span>
+        <input type="checkbox" id="set-speak"><span class="sw"></span>
+      </label>
+      <div class="s-row" id="voice-profile-row" hidden>
+        <span class="s-tx"><label class="s-name" id="voice-label" for="set-voice-profile">Голос и имя</label>
+        <span class="s-sub" id="voice-profile-note" aria-live="polite"></span></span>
+        <select class="s-pick" id="set-voice-profile" aria-describedby="voice-profile-note"></select>
+      </div>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Мгновенная озвучка</span>
+        <span class="s-sub">начинает говорить до конца раздумья</span></span>
+        <input type="checkbox" id="set-stream"><span class="sw"></span>
+      </label>
+      <div class="s-row">
+        <span class="s-tx"><span class="s-name">Скорость речи</span>
+        <span class="s-sub" id="speed-val">1×</span></span>
+        <input type="range" id="set-speed" min="0.5" max="2" step="0.05" value="1">
+      </div>
+      <h2 class="settings-group-title">Внешний вид</h2>
+      <label class="s-row">
+        <span class="s-tx"><span class="s-name">Анимация</span>
+        <span class="s-sub" id="motion-note">Орбиты, голосовая волна и эффекты действий</span></span>
+        <input type="checkbox" id="set-motion" checked><span class="sw"></span>
+      </label>
+      <section class="appearance" aria-label="Оформление">
+        <div class="appearance-heading"><strong>Цвета</strong><span id="theme-val">Чистый белый</span></div>
+        <div class="preset-list" role="group" aria-label="Готовые оформления">
+          <button type="button" class="preset" data-preset="ice">Чистый белый</button>
+          <button type="button" class="preset" data-preset="copper">Мягкий белый</button>
+          <button type="button" class="preset" data-preset="emerald">Светло-серый</button>
+        </div>
+        <div class="color-list">
+          <label for="color-background">Фон <input id="color-background" type="color" value="#ffffff"></label>
+          <label for="color-surface">Поверхности <input id="color-surface" type="color" value="#ffffff"></label>
+          <label for="color-text">Текст <input id="color-text" type="color" value="#202124"></label>
+          <label for="color-accent">Акцент <input id="color-accent" type="color" value="#292b2e"></label>
+        </div>
+        <p class="appearance-note">Изменения сохраняются автоматически.</p>
+      </section>
+      <div class="s-note hidden" id="set-unavail">Голосовой цикл недоступен —
+        значения ниже могут отображаться неверно.</div>
+      <h2 class="settings-group-title">Модель и система</h2>
+      <div class="s-row" title="Модель для диалога">
+        <span class="s-tx"><span class="s-name">Модель</span>
+        <span class="s-sub" id="set-model">…</span>
+        <button type="button" id="model-retry" hidden>Повторить загрузку</button></span>
+        <select class="s-pick" id="set-backend" aria-label="Языковая модель" aria-describedby="set-model"></select>
+      </div>
+      <details id="api-connection" hidden>
+        <summary>
+          <span class="api-icon" data-icon="globe"></span>
+          <span class="s-tx"><span class="s-name">Подключение по API</span>
+            <span id="api-summary" class="s-sub"></span></span>
+          <span data-icon="chevron"></span>
+        </summary>
+        <fieldset id="api-fields" aria-label="Параметры подключения по API">
+          <p class="api-notice">Сервер получает сообщения, контекст и результаты инструментов. Проверка и работа модели могут быть платными.</p>
+          <div class="api-group">
+            <label for="api-url">Базовый адрес API</label>
+            <input id="api-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://…/v1" aria-describedby="api-url-note">
+            <small id="api-url-note">Для внешнего сервера нужен HTTPS. На этом ПК доступен и HTTP.</small>
+          </div>
+          <div class="api-group">
+            <div class="api-line">
+              <label for="api-key" id="api-key-label">Ключ API</label>
+              <select id="api-auth" aria-label="Источник ключа">
+                <option value="key">Ввести ключ</option>
+                <option value="env">Из окружения</option>
+              </select>
+            </div>
+            <input id="api-key" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="api-key-note">
+            <input id="api-env" type="text" autocomplete="off" spellcheck="false" maxlength="128" placeholder="Имя переменной" aria-describedby="api-key-note" hidden>
+            <small id="api-key-note"></small>
+            <button type="button" id="api-forget" hidden>Удалить ключ</button>
+          </div>
+          <div class="api-group">
+            <div class="api-line">
+              <label for="api-model">ID модели</label>
+              <button type="button" id="api-models"><span data-icon="refresh"></span>Загрузить список</button>
+            </div>
+            <select id="api-list" aria-label="Модели сервера" hidden></select>
+            <input id="api-model" type="text" autocomplete="off" spellcheck="false" placeholder="Введите ID или выберите из списка">
+          </div>
+          <details class="api-more">
+            <summary>Параметры модели<span data-icon="chevron"></span></summary>
+            <label class="api-line">Лимит токенов ответа
+              <input id="api-max" type="number" inputmode="numeric" min="1" max="131072" step="1" required>
+            </label>
+            <label class="s-row"><span>Потоковый ответ</span><input type="checkbox" id="api-stream"><span class="sw"></span></label>
+            <label class="s-row"><span>Передавать изображения модели</span><input type="checkbox" id="api-vision"><span class="sw"></span></label>
+          </details>
+          <p id="api-status" role="status"></p>
+          <div class="api-actions">
+            <button type="button" id="api-test">Проверить</button>
+            <button type="button" id="api-save">Сохранить и выбрать</button>
+          </div>
+        </fieldset>
+      </details>
+      <div id="installation-report"></div>
+      <div class="s-row s-kbd" id="engine-info" hidden>
+        <span class="s-tx"><span class="s-name">Как выполняются задачи</span>
+        <span class="s-sub" id="engine-detail"></span></span>
+      </div>
+      <div class="s-row s-kbd">
+        <span class="s-tx"><span class="s-name">Телефон</span>
+        <span class="s-sub">Подключение Android по Wi-Fi или через Tailscale</span></span>
+        <button type="button" id="open-mobile">Открыть</button>
+      </div>
+      <div class="s-row s-kbd">
+        <span class="s-tx"><span class="s-name">Горячие клавиши</span>
+        <span class="s-sub">Ctrl+Alt+Пробел — перебить · Ctrl+Alt+M — микрофон</span></span>
+      </div>
+      <div class="s-row">
+        <span class="s-tx"><span class="s-name">История диалога</span>
+        <span class="s-sub">убрать сообщения из окна и памяти диалога</span></span>
+        <button class="s-clear" id="set-clear-dialog" type="button">Очистить</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="capabilities.js"></script>
+<script src="quasar.js"></script>
+<script src="jobdesk.js"></script>
+<script src="project-runs.js"></script>
+<script src="project-space.js"></script>
+<script src="model-api.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let collapsed = false, api = null, dayShown = false;
+
+  const STATES = {
+    idle:      {label:"готова"},
+    loading:   {label:"загрузка…"},
+    listening: {label:"слушаю"},
+    thinking:  {label:"думаю"},
+    speaking:  {label:"говорю"},
+    paused:    {label:"не слушаю"},
+  };
+  // Состояния различаются насыщенностью и подписью, без цветовых акцентов.
+  const THEMES = {
+    ice:    {idle:"#82858a", loading:"#60646b", listening:"#41464e",
+             thinking:"#292d33", speaking:"#202429", paused:"#92959a"},
+    copper: {idle:"#82858a", loading:"#60646b", listening:"#41464e",
+             thinking:"#292d33", speaking:"#202429", paused:"#92959a"},
+    emerald:{idle:"#82858a", loading:"#60646b", listening:"#41464e",
+             thinking:"#292d33", speaking:"#202429", paused:"#92959a"},
+  };
+  const THEME_RU = {ice:"Чистый белый", copper:"Мягкий белый", emerald:"Светло-серый", custom:"Свои цвета"};
+  const {PALETTES, COLOR_KEYS, validAppearance, contrast} = window.eraIdentity;
+  const JOB_STATUS_RU = { queued: "В очереди", running: "Выполняется", waiting_user: "Ждёт ответа",
+    completed: "Готово", incomplete: "Не завершено", interrupted: "Прервано",
+    failed: "Ошибка", cancelled: "Остановлено" };
+  let curTheme = "ice";
+  let appearance = {preset:"ice", colors:{...PALETTES.ice}};
+  let appearanceTimer = null;
+  const styleButtons = document.querySelectorAll("[data-ui-style]");
+  const originalPlaceholder = $("inp").placeholder;
+  let styleChanged = false;
+
+  // Палитра «Квазара» остаётся в ui.palette и не перезаписывается при смене стиля.
+  function renderPalette(){
+    const style = document.body.style;
+    const classic = document.body.dataset.style === "quasar";
+    for (const key of [...COLOR_KEYS, "on-accent"]){
+      if (classic) style.setProperty("--ui-" + key,
+        key === "on-accent" ? contrast(appearance.colors.accent) : appearance.colors[key]);
+      else style.removeProperty("--ui-" + key);
+    }
+    window.eraMotion?.palette(classic ? appearance.colors.accent : "#f6bd8b");
+  }
+  function applyStyle(name){
+    if (name !== "quasar" && name !== "era") return;
+    document.body.dataset.style = name;
+    for (const button of styleButtons)
+      button.setAttribute("aria-pressed", String(name === button.dataset.uiStyle));
+    updateInputName();
+    renderPalette();
+    updateWelcome();
+    sizeInput();
+    try { localStorage.setItem("era-window-style", name); } catch {}
+  }
+  for (const button of styleButtons) button.onclick = async () => {
+    const previous = document.body.dataset.style, name = button.dataset.uiStyle;
+    if (previous === name) return;
+    styleChanged = true;
+    applyStyle(name);
+    for (const option of styleButtons) option.disabled = true;
+    try {
+      if (api?.set_style) await api.set_style(name);
+    } catch {
+      applyStyle(previous);
+      showHint("Не удалось сохранить стиль окна");
+    } finally {
+      for (const option of styleButtons) option.disabled = false;
+      button.focus({preventScroll:true});
+    }
+  };
+
+  function applyAppearance(value, persist = true){
+    if (!validAppearance(value)) return;
+    appearance = {preset:value.preset, colors:Object.fromEntries(COLOR_KEYS.map(k => [k, value.colors[k].toLowerCase()]))};
+    curTheme = value.preset === "custom" ? "ice" : value.preset;
+    for (const key of COLOR_KEYS) $("color-" + key).value = appearance.colors[key];
+    renderPalette();
+    $("theme-val").textContent = THEME_RU[value.preset];
+    document.querySelectorAll(".preset").forEach(button => {
+      const selected = button.dataset.preset === value.preset;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    if (persist){
+      try { localStorage.setItem("era-appearance", JSON.stringify(appearance)); } catch (e) {}
+      clearTimeout(appearanceTimer);
+      if (api && api.set_appearance) appearanceTimer = setTimeout(() => {
+        api.set_appearance(appearance).catch(() => showHint("Не удалось сохранить цвета"));
+      }, 280);
+    }
+  }
+  function setTheme(name, persist = true){
+    if (Object.hasOwn(PALETTES, name)) applyAppearance({preset:name, colors:{...PALETTES[name]}}, persist);
+  }
+
+  let micKnown = false, wakeOn = false;
+  function setMic(enabled){
+    micKnown = true;
+    $("set-mic").checked = enabled;
+    $("btn-mic").setAttribute("aria-pressed", String(enabled));
+    $("era-mic").setAttribute("aria-pressed", String(enabled));
+    $("era-mic").title = (enabled ? "Выключить" : "Включить") + " микрофон (Ctrl+Alt+M)";
+    $("ic-mic").style.display = enabled ? "block" : "none";
+    $("ic-mic-off").style.display = enabled ? "none" : "block";
+    updateWelcome();
+  }
+  function setState(name, text){
+    const th = THEMES[curTheme] || THEMES.copper;
+    const st = STATES[name] ? name : "idle";
+    const live = String(text || "").trim();  // живая подпись от бэкенда, если есть
+    const label = live || STATES[st].label;
+    // таймер хода владеет подписью «думаю N с»: повторный state:thinking
+    // (старт очередного инструмента) не должен сбрасывать её на «думаю…» —
+    // но свежая живая подпись имеет приоритет и показывается сразу
+    if (!(st === "thinking" && stateName === "thinking" && !live))
+      $("state").textContent = label;
+    $("state").title = label;
+    if (st === "thinking") liveThink = live || liveThink;
+    else liveThink = "";
+    $("state").style.color = "";
+    if (st === "paused" || st === "listening") setMic(st === "listening");
+    // таймер хода: «думаю 0:42» — видно, что Эра работает, а не зависла
+    if (st === "thinking" && stateName !== "thinking") thinkSince = Date.now();
+    if (st !== "thinking") thinkSince = 0;
+    stateName = st;
+    const ind = $("indicator"), app = $("app");
+    ind.className = "st-" + st;
+    app.className = "st-" + st;  // акцентная линия и shimmer живут на #app
+    window.eraMotion?.state(st);
+    const dot = th[st] || th.idle;
+    document.documentElement.style.setProperty("--orb", dot);
+    document.documentElement.style.setProperty("--orb-soft", dot + "55");
+    updateSendMode();
+    updateWelcome();
+  }
+  let stateName = "idle";
+  let thinkSince = 0;
+  let liveThink = "";  // живая подпись «думаю» от бэкенда (например, «прогреваю речь»)
+  function busy(){ return stateName === "thinking" || stateName === "speaking"; }
+  // Пока Эра занята и поле пусто, кнопка отправки останавливает работу.
+  function updateSendMode(){
+    const stop = busy() && !$("inp").value.trim();
+    $("btn-send").classList.toggle("stop", stop);
+    $("btn-send").title = stop ? "Остановить" : "Отправить (Enter)";
+    $("btn-send").setAttribute("aria-label", stop ? "Остановить выполнение" : "Отправить сообщение");
+    $("indicator").title = busy() ? "Остановить" : "Перебить речь";
+  }
+  // Начальный экран говорит, как обращаться: голосом или текстом.
+  let displayName = "";
+  let assistantName = "Эра", hasIdentity = false;
+  function updateInputName(){
+    const recipient = assistantName === "Квазар" ? "Квазару" : "Эре";
+    $("inp").placeholder = document.body.dataset.style === "era"
+      ? "Напишите " + recipient + "…" : originalPlaceholder;
+    $("inp").setAttribute("aria-label", "Сообщение " + recipient);
+  }
+  function setAssistant(name){
+    if (name !== "Квазар" && name !== "Эра") return;
+    assistantName = name;
+    $("assistant-name").textContent = name.toUpperCase();
+    $("name").dataset.voice = name === "Квазар" ? "male" : "female";
+    $("wake-label").textContent = "Обращение «" + name + "»";
+    $("voice-label").textContent = "Голос · " + name;
+    const idle = STATES.idle.label;
+    STATES.idle.label = name === "Квазар" ? "готов" : "готова";
+    if (stateName === "idle" && $("state").textContent === idle)
+      $("state").title = $("state").textContent = STATES.idle.label;
+    // History may arrive before the settings bridge. Never relabel earlier
+    // messages when the owner changes the voice during a running session.
+    if (!hasIdentity) {
+      for (const label of $("feed").querySelectorAll(".who > span"))
+        label.textContent = name;
+      hasIdentity = true;
+    }
+    updateInputName();
+    updateWelcome();
+  }
+  function showProfile(profile){
+    displayName = profile.name || "";
+    $("profile-name").textContent = displayName || "Профиль";
+    $("profile-initial").textContent = Array.from(displayName || "Я")[0].toUpperCase();
+    $("display-name").value = profile.custom || "";
+    $("display-name").placeholder = displayName || "Имя";
+    updateWelcome();
+  }
+  $("display-name").onchange = async event => {
+    try { showProfile(await api.set_display_name(event.target.value.trim())); }
+    catch (error) { showHint("Не удалось сохранить имя"); }
+  };
+  $("display-name").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) e.target.blur(); };
+  function updateWelcome(){
+    const target = $("greeting-name");
+    if (target) {
+      target.replaceChildren();
+      if (displayName) target.append(", ", el("em", null, displayName));
+    }
+    const hint = $("welcome-hint");
+    if (!hint) return;
+    const mic = micKnown && $("set-mic").checked;
+    let text = "Напишите сообщение или создайте фоновую задачу.";
+    if (stateName === "paused" || (micKnown && !mic))
+      text = "Микрофон выключен — нажмите Ctrl+Alt+М или напишите сообщение.";
+    else if (stateName === "listening" || mic)
+      text = wakeOn ? "Скажите «" + assistantName + "» и задание или напишите сообщение."
+                    : "Микрофон включён — просто говорите или напишите сообщение.";
+    hint.textContent = document.body.dataset.style === "era" && !(mic && wakeOn)
+      ? "Опишите задачу или добавьте файлы для работы" : text;
+    $("era-mic").setAttribute("aria-description", text);
+    hint.hidden = busy();
+  }
+  setInterval(() => {
+    if (document.hidden) return;
+    if (stateName !== "thinking" || !thinkSince) return;
+    const s = Math.floor((Date.now() - thinkSince) / 1000);
+    const label = s >= 60
+      ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+      : s + " с";
+    // с живой подписью: «прогреваю речь · 12 с» — и причина, и сколько долго
+    $("state").textContent = liveThink ? liveThink + " · " + label : "думаю · " + label;
+  }, 1000);
+
+  // ── единый набор SVG-иконок (вместо смеси эмодзи) ──
+  const ICON = window.eraIcons;
+  function renderIcon(id){
+    return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+      + 'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
+      + (ICON[id] || ICON.gear) + "</svg>";
+  }
+  for (const slot of document.querySelectorAll("[data-icon]")) slot.innerHTML = renderIcon(slot.dataset.icon);
+
+  // Один знак проходит три стадии: принимает сигнал, собирает ответ, отдаёт его.
+  function setLevel(v){
+    window.eraMotion?.level(v);
+    const ind = $("indicator");
+    ind.style.setProperty("--lvl", Math.max(0, Math.min(1, +v || 0)).toFixed(3));
+  }
+  function burst(){
+    window.eraMotion?.pulse();
+    const ind = $("indicator");
+    ind.classList.remove("burst"); void ind.offsetWidth;
+    ind.classList.add("burst");
+    setTimeout(() => ind.classList.remove("burst"), 650);
+  }
+
+  function hhmm(){
+    return new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+  }
+
+  // ── буфер обмена с честным фидбэком: «скопировано» — только когда получилось ──
+  function copyText(text, btn, okLabel, baseLabel){
+    const original = btn.innerHTML;
+    const feedback = ok => {
+      btn.textContent = ok ? okLabel : "не скопировалось";
+      if (!ok) btn.style.color = "var(--red)";
+      setTimeout(() => { btn.innerHTML = original || baseLabel; btn.style.color = ""; }, 1200);
+    };
+    const fallback = () => {  // старый путь для сред без Async Clipboard API
+      try{
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      }catch(e){ return false; }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(() => feedback(true),
+                                              () => feedback(fallback()));
+    else
+      feedback(fallback());
+  }
+
+  // ── автоскролл: дёргаем ленту вниз, только если пользователь у низа ──
+  let stickBottom = true;
+  function updateFeedLatest(){
+    const panelOpen = !$("jobs-panel").classList.contains("hidden")
+      || !$("settings").classList.contains("hidden");
+    $("feed-latest").hidden = panelOpen || !$("feed").classList.contains("has-content") || stickBottom;
+  }
+  function scrollFeed(force){
+    if (force) stickBottom = true;
+    if (stickBottom) $("feed").scrollTop = $("feed").scrollHeight;
+    updateFeedLatest();
+  }
+  $("feed").addEventListener("scroll", () => {
+    const f = $("feed");
+    stickBottom = f.scrollHeight - f.scrollTop - f.clientHeight < 60;
+    updateFeedLatest();
+  });
+  $("feed-latest").onclick = () => scrollFeed(true);
+  $("era-starters").onclick = event => {
+    const starter = event.target.closest("[data-example]");
+    if (!starter) return;
+    const input = $("inp");
+    input.value += (input.value.trim() ? "\n" : "") + starter.dataset.example;
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+  };
+  $("feed").addEventListener("click", event => {
+    if (event.target.closest("#welcome-focus")) $("inp").focus();
+    else if (event.target.closest("#welcome-jobs")) openJobs(true);
+    else if (event.target.closest("[data-example]")){
+      // пример — в поле ввода: владельцу осталось дополнить или отправить
+      $("inp").value = event.target.closest("[data-example]").dataset.example;
+      sizeInput();
+      $("inp").focus();
+      updateSendMode();
+    }
+  });
+
+  function ensureDay(){
+    if (dayShown) return;
+    dayShown = true;
+    $("feed").classList.add("has-content");
+    window.eraMotion?.layout();
+    const d = document.createElement("div");
+    d.className = "day"; d.textContent = "сегодня";
+    $("feed").appendChild(d);
+  }
+
+  // ── markdown-вёрстка ответов ──
+  // Контент модели — ДАННЫЕ: сначала экранируем всё, потом размечаем.
+  function esc(s){
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+  }
+  function inlineMd(s){
+    // s — уже экранированный текст одной строки
+    s = s.replace(/`([^`]+)`/g, (_, c) => "\x00C" + btoa(unescape(encodeURIComponent(c))) + "\x00");
+    s = s.replace(/\*\*(?=\S)(.+?)(?<!\s)\*\*/g, "<b>$1</b>");
+    s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    // Keep multiplication signs and underscores in file names literal.
+    s = s.replace(/(^|[\s(])\*(?=\S)([^*\n]+)(?<!\s)\*(?![\p{L}\d_*])/gu, "$1<i>$2</i>");
+    s = s.replace(/(^|[\s(])_(?=\S)([^_\n]+)(?<!\s)_(?![\p{L}\d_])/gu, "$1<i>$2</i>");
+    s = s.replace(/\[([^\]]+)\]\((https?:[^\s)]+)\)/g,
+      (_, t, u) => `<a href="${u}" data-href="${u}" rel="noopener noreferrer">${t}</a>`);
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,
+      (_, p, u) => `${p}<a href="${u}" data-href="${u}" rel="noopener noreferrer">${u.replace(/^https?:\/\//, "")}</a>`);
+    // код возвращаем не размеченным
+    return s.replace(/\x00C([A-Za-z0-9+/=]+)\x00/g,
+      (_, b) => "<code>" + decodeURIComponent(escape(atob(b))) + "</code>");
+  }
+  // ── markdown: заголовки, списки (в т.ч. вложенные), таблицы GFM, код ──
+  function renderMd(src, prefix){
+    const lines = esc(String(src ?? "")).split("\n");
+    let out = "", i = 0, codeN = 0;
+    let lists = [];  // стек открытых списков: {tag, indent, open}
+    const closeLists = () => {
+      while (lists.length){
+        const l = lists.pop();
+        out += (l.open ? "</li>" : "") + `</${l.tag}>`;
+      }
+    };
+    const splitRow = s => {
+      s = s.trim();
+      if (s.startsWith("|")) s = s.slice(1);
+      if (s.endsWith("|")) s = s.slice(0, -1);
+      return s.split("|").map(c => c.trim());
+    };
+    const isSep = s => /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(s) && s.includes("-")
+                       && !/^\s*[-*]\s/.test(s);
+    while (i < lines.length){
+      const ln = lines[i];
+      const fence = ln.match(/^\s*```(\w*)\s*$/);
+      if (fence){                                   // блок кода
+        closeLists();
+        const code = [];
+        i++;
+        while (i < lines.length && !/^\s*```\s*$/.test(lines[i])){
+          code.push(lines[i]); i++;
+        }
+        i++;  // закрывающий ``` (или конец текста — стрим ещё идёт)
+        // Внутри ответа id стабилен при перерисовке, между ответами уникален.
+        const id = prefix + "code" + (codeN++);
+        const lang = fence[1] || "Код";
+        out += `<div class="codewrap"><div class="codehead"><span>${lang}</span>`
+             + `<button type="button" class="cbtn" data-for="${id}" aria-label="Скопировать код">Копировать</button></div>`
+             + `<pre id="${id}" title="Клик — показать всё"><code>`
+             + code.join("\n")
+             + `</code></pre></div>`;
+        continue;
+      }
+      // таблица: | a | b |  + разделитель |---|---|
+      if (ln.includes("|") && i + 1 < lines.length && isSep(lines[i + 1])){
+        closeLists();
+        const head = splitRow(ln);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== ""){
+          rows.push(splitRow(lines[i])); i++;
+        }
+        out += "<table><thead><tr>"
+             + head.map(h => `<th>${inlineMd(h)}</th>`).join("")
+             + "</tr></thead><tbody>"
+             + rows.map(r => "<tr>"
+                 + head.map((_, k) => `<td>${inlineMd(r[k] || "")}</td>`).join("")
+                 + "</tr>").join("")
+             + "</tbody></table>";
+        continue;
+      }
+      const h = ln.match(/^(#{1,4})\s+(.*)/);
+      if (h){ closeLists(); out += `<h${h[1].length}>${inlineMd(h[2])}</h${h[1].length}>`; i++; continue; }
+      if (/^\s*(-{3,}|\*{3,})\s*$/.test(ln)){ closeLists(); out += "<hr>"; i++; continue; }
+      const q = ln.match(/^\s*&gt;\s?(.*)/);
+      if (q){ closeLists(); out += `<blockquote>${inlineMd(q[1])}</blockquote>`; i++; continue; }
+      // списки с учётом вложенности: отступ решает, это уровень или под-уровень
+      const li = ln.match(/^(\s*)([-*]|\d+[.)])\s+(.*)$/);
+      if (li && ln.trim() !== ""){
+        const indent = li[1].length;
+        const tag = (li[2] === "-" || li[2] === "*") ? "ul" : "ol";
+        while (lists.length && indent < lists[lists.length - 1].indent){
+          const l = lists.pop();                       // под-список закончился
+          out += (l.open ? "</li>" : "") + `</${l.tag}>`;
+        }
+        const top = lists[lists.length - 1];
+        if (top && indent === top.indent && top.tag !== tag){
+          const l = lists.pop();                       // ul сменился на ol
+          out += (l.open ? "</li>" : "") + `</${l.tag}>`;
+        }
+        if (!lists.length || indent > lists[lists.length - 1].indent){
+          lists.push({tag, indent, open: false});      // новый (под-)список
+          out += `<${tag}>`;
+        } else {
+          out += "</li>";  // следующий пункт того же уровня
+        }
+        const task = li[3].match(/^\[( |x|X)\]\s+(.*)$/);
+        out += task
+          ? `<li class="task-item"><input type="checkbox" disabled ${task[1].toLowerCase() === "x" ? "checked" : ""}>${inlineMd(task[2])}`
+          : `<li>${inlineMd(li[3])}`;
+        lists[lists.length - 1].open = true;
+        i++; continue;
+      }
+      closeLists();
+      if (ln.trim() === ""){ i++; continue; }
+      const paragraph = [ln];
+      i++;
+      while (i < lines.length && lines[i].trim()
+          && !/^\s*```/.test(lines[i])
+          && !/^#{1,4}\s/.test(lines[i])
+          && !/^\s*(-{3,}|\*{3,})\s*$/.test(lines[i])
+          && !/^\s*&gt;\s?/.test(lines[i])
+          && !/^\s*([-*]|\d+[.)])\s+/.test(lines[i])
+          && !(lines[i].includes("|") && i + 1 < lines.length && isSep(lines[i + 1]))){
+        paragraph.push(lines[i++]);
+      }
+      out += `<p>${paragraph.map(inlineMd).join("<br>")}</p>`;
+    }
+    closeLists();
+    return out;
+  }
+
+  let richSequence = 0;
+  function setMdText(element, source){
+    const raw = String(source ?? "");
+    if (element._mdSource === raw) return;
+    element._mdSource = raw;
+    element._mdPrefix ||= "content" + (++richSequence) + "-";
+    element.classList.add("md");
+    element.innerHTML = renderMd(raw, element._mdPrefix);
+  }
+  function mdElement(tag, source, className = ""){
+    const element = document.createElement(tag);
+    element.className = className;
+    setMdText(element, source);
+    return element;
+  }
+  function setInlineMd(element, source){
+    const raw = String(source ?? "");
+    if (element._inlineSource === raw) return;
+    element._inlineSource = raw;
+    element.classList.add("md-inline");
+    element.innerHTML = inlineMd(esc(raw));
+  }
+
+  // клики внутри md-пузырей: ссылки → открыть, код → копировать/развернуть
+  function mdClick(e){
+    const a = e.target.closest("a[data-href]");
+    if (a){ e.preventDefault(); api && api.open_path(a.dataset.href); return; }
+    const cb = e.target.closest(".cbtn");
+    if (cb){
+      const pre = cb.closest(".codewrap")?.querySelector("pre");
+      if (pre) copyText(pre.textContent, cb, "Скопировано", "Копировать");
+      return;
+    }
+    const mb = e.target.closest(".mbtn");
+    if (mb) return;  // своя кнопка, обработчик уже навешан
+    const pre = e.target.closest("pre");
+    if (pre) pre.classList.toggle("open");
+  }
+  $("feed").addEventListener("click", mdClick);
+  $("jobs-panel").addEventListener("click", mdClick);
+  $("hdr").addEventListener("click", mdClick);
+
+  // один растущий пузырь на весь ответ: md-begin → append* → md-end
+  let mdBubble = null, mdSequence = 0;
+  function mdBegin(){
+    mdEnd(true);
+    const feed = $("feed");
+    ensureDay();
+    mdBubble = document.createElement("div");
+    mdBubble.className = "msg era streaming pending";
+    mdBubble._codePrefix = "answer" + (++mdSequence) + "-";
+    mdBubble.dataset.time = hhmm();
+    mdBubble.appendChild(whoRow());
+    const body = document.createElement("div");
+    body.className = "md";
+    body.innerHTML = '<div class="response-pending" role="status">'
+      + '<div id="q-work" aria-hidden="true"></div>'
+      + '<span class="q-caption">Формирую ответ</span></div>';
+    mdBubble.appendChild(body);
+    // бейдж скорости генерации: заполняется событиями speed во время стрима
+    const spd = document.createElement("span");
+    spd.className = "mdspd";
+    mdBubble.appendChild(spd);
+    mdBubble._raw = "";
+    feed.appendChild(mdBubble);
+    window.eraMotion?.layout();
+    trimFeed();
+    scrollFeed(true);
+  }
+  function mdAppend(text){
+    if (!mdBubble) mdBegin();
+    const bubble = mdBubble;
+    // Фрагменты потока — части одной строки. Переносы задаёт только модель.
+    bubble._raw += text;
+    if (bubble._pending) return;  // перерисовка не чаще кадра
+    bubble._pending = true;
+    setTimeout(() => requestAnimationFrame(() => {
+      bubble._pending = false;
+      if (!bubble.isConnected || !bubble.classList.contains("streaming")) return;
+      const first = bubble.classList.contains("pending");
+      bubble.classList.remove("pending");
+      // раскрытые код-блоки переживают перерисовку: id детерминированы,
+      // сохраняем их индексы и возвращаем класс open после рендера
+      const pres = bubble.querySelectorAll(".codewrap pre");
+      const openIdx = [];
+      pres.forEach((p, k) => { if (p.classList.contains("open")) openIdx.push(k); });
+      bubble.querySelector(".md").innerHTML = renderMd(bubble._raw, bubble._codePrefix);
+      if (first) window.eraMotion?.layout();
+      bubble.classList.toggle("has-code", !!bubble.querySelector(".codewrap"));
+      openIdx.forEach(k => {
+        const p = bubble.querySelectorAll(".codewrap pre")[k];
+        if (p) p.classList.add("open");
+      });
+      scrollFeed();
+    }), 70);
+  }
+  function mdEnd(quiet){
+    if (!mdBubble) return;
+    const b = mdBubble; mdBubble = null;
+    if (!b._raw){ b.remove(); window.eraMotion?.layout(); return; }
+    b.querySelector(".md").innerHTML = renderMd(b._raw, b._codePrefix);
+    b.classList.toggle("has-code", !!b.querySelector(".codewrap"));
+    // бейдж скорости гасим с задержкой: последняя цифра ещё секунду на виду
+    const sp = b.querySelector(".mdspd");
+    if (sp) setTimeout(() => sp.classList.remove("on"), 1500);
+    // копирование всего ответа — кнопка в углу готового пузыря
+    const cb = document.createElement("button");
+    cb.className = "mbtn"; cb.type = "button";
+    cb.textContent = "копировать";
+    cb.onclick = e => { e.stopPropagation(); copyText(b._raw, cb, "скопировано", "копировать"); };
+    b.appendChild(cb);
+    b.classList.remove("streaming", "pending");
+    const stamp = b.querySelector(".who time");
+    if (stamp) stamp.textContent = b.dataset.time;
+    window.eraMotion?.layout();
+    if (quiet) return;
+    b.dataset.time = hhmm();
+    if (stamp) stamp.textContent = b.dataset.time;
+    foldSteps(true);   // ответ готов — шаги этого хода сворачиваются
+    scrollFeed();
+  }
+  // Строка автора у ответа: сразу видно, где говорит Эра и когда. Восстановленной
+  // после запуска истории мост времени не передаёт — там время не показываем.
+  function whoRow(){
+    const row = document.createElement("div");
+    row.className = "who";
+    row.append(el("span", null, assistantName), document.createElement("time"));
+    if (stateName !== "loading") row.querySelector("time").textContent = hhmm();
+    return row;
+  }
+  function fmtDuration(seconds){
+    if (seconds >= 60)
+      return Math.floor(seconds / 60) + ":" + String(Math.round(seconds % 60)).padStart(2, "0");
+    return String(seconds >= 10 ? Math.round(seconds) : Math.round(seconds * 10) / 10);
+  }
+  // Выполненные шаги не загромождают диалог: они сворачиваются в строку
+  // «✓ 3 шага · 12 с». Пока работа идёт, последний готовый шаг остаётся на виду.
+  function foldSteps(final){
+    const feed = $("feed");
+    const kids = [...feed.children];
+    let start = 0;
+    for (let i = kids.length - 1; i >= 0; i--){
+      if (kids[i].matches(".msg.user")){ start = i + 1; break; }
+    }
+    const turn = kids.slice(start);
+    const done = turn.filter(el => el.matches(".tool.done.ok, .tool.done.skip, .note"));
+    const hide = final ? done : done.slice(0, -1);
+    if (hide.length < 2) return;
+    let box = turn.find(el => el.matches(".steps"));
+    if (!box){
+      box = document.createElement("button");
+      box.type = "button"; box.className = "steps"; box.setAttribute("aria-expanded", "false");
+      box.innerHTML = '<span class="steps-text"></span><span class="steps-chevron" aria-hidden="true"></span>';
+      box.onclick = () => {
+        const open = box.getAttribute("aria-expanded") !== "true";
+        box.setAttribute("aria-expanded", String(open));
+        for (const el of box._steps) el.classList.toggle("folded", !open);
+      };
+    }
+    if (box.getAttribute("aria-expanded") === "true") return;  // владелец раскрыл — не прячем
+    if (!box.isConnected) feed.insertBefore(box, hide[0]);
+    for (const el of hide) el.classList.add("folded");
+    box._steps = hide;
+    const tools = hide.filter(el => el.matches(".tool"));
+    const count = tools.length, ten = count % 10, hundred = count % 100;
+    const noun = ten === 1 && hundred !== 11 ? "шаг"
+      : [2, 3, 4].includes(ten) && ![12, 13, 14].includes(hundred) ? "шага" : "шагов";
+    const secs = tools.reduce((sum, el) => sum + (+el.dataset.dur || 0), 0);
+    box.querySelector(".steps-text").textContent = count + " " + noun
+      + (secs >= 1 ? " · " + fmtDuration(secs) + " с" : "");
+    box.setAttribute("aria-label", "Показать выполненные шаги: " + count);
+  }
+  function trimFeed(){
+    const feed = $("feed");
+    while (feed.children.length > 200){
+      const first = feed.firstChild;
+      // строка шагов уходит из ленты — её шаги больше не должны остаться свёрнутыми
+      if (first.classList && first.classList.contains("steps"))
+        for (const el of first._steps || []) el.classList.remove("folded");
+      feed.removeChild(first);
+    }
+  }
+
+  // скорость генерации: событие speed раз в секунду, пока идёт стрим
+  function setSpeed(rate){
+    if (!mdBubble || !mdBubble.isConnected) return;
+    const b = mdBubble.querySelector(".mdspd");
+    if (!b) return;
+    const v = Math.max(0, Number(rate) || 0);
+    b.textContent = (v >= 10 ? Math.round(v) : v.toFixed(1)) + " ток/с";
+    b.classList.add("on");
+  }
+
+  // ремарка комментатора: что Эра делает прямо сейчас (только для человека)
+  function addNote(text){
+    const feed = $("feed");
+    ensureDay();
+    const n = document.createElement("div");
+    n.className = "note";
+    n.dataset.time = hhmm();
+    setMdText(n, text);
+    // комментарий о работе — ПЕРЕД растущим пузырём ответа, пузырь остаётся последним
+    feed.insertBefore(n, (mdBubble && mdBubble.isConnected) ? mdBubble : null);
+    trimFeed();
+    scrollFeed();
+  }
+
+  function addMsg(kind, text, icon, detail, atts, cid){
+    const feed = $("feed");
+    ensureDay();
+    if (kind === "tool"){
+      const d = document.createElement("div");
+      d.className = "tool"; d.title = hhmm();
+      d.dataset.t0 = Date.now();  // живой таймер «сколько уже идёт»
+      if (cid) d.dataset.cid = cid;  // карточка привязана к конкретному вызову
+      const hd = document.createElement("div");
+      hd.className = "hd";
+      const ico = document.createElement("span");
+      ico.className = "ico"; ico.innerHTML = renderIcon(icon);
+      const v = document.createElement("span");
+      v.className = "verb"; setInlineMd(v, text);
+      const st = document.createElement("span");
+      st.className = "st run"; st.textContent = "…";  // живёт, пока идёт работа
+      hd.append(ico, v, st);
+      d.appendChild(hd);
+      if (detail){
+        const a = mdElement("div", detail, "arg");
+        d.appendChild(a);
+      }
+      // Keep the live visual and the eventual answer below its evidence.
+      feed.insertBefore(d, mdBubble?.isConnected ? mdBubble : null);
+      window.eraMotion?.tools();
+    } else if (kind === "user" || kind === "era"){
+      const m = document.createElement("div");
+      m.className = "msg " + kind;
+      if (kind === "era") m.appendChild(whoRow());
+      m.appendChild(mdElement("div", text));
+      m.dataset.time = hhmm();
+      if (atts && atts.length){  // файлы, приложенные к фразе
+        const row = document.createElement("div");
+        row.className = "attrow";
+        for (const a of atts){
+          const ch = document.createElement("span");
+          ch.className = "atchip"; ch.title = a;
+          const ic = document.createElement("span");
+          ic.className = "a-ico"; ic.innerHTML = renderIcon(fileIco(a));
+          const nm = document.createElement("span");
+          nm.className = "a-name"; nm.textContent = a.split(/[\\/]/).pop();
+          ch.append(ic, nm);
+          ch.tabIndex = 0;
+          ch.setAttribute("role", "button");
+          ch.setAttribute("aria-label", "Открыть вложение " + nm.textContent);
+          ch.onclick = e => { e.stopPropagation(); api && api.open_path(a); };
+          ch.onkeydown = e => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ch.click(); }
+          };
+          row.appendChild(ch);
+        }
+        m.appendChild(row);
+      }
+      feed.appendChild(m);
+    } else {
+      const d = document.createElement("div");
+      d.className = kind;  // sys | err
+      setMdText(d, text);
+      feed.appendChild(d);
+    }
+    while (feed.children.length > 200) feed.removeChild(feed.firstChild);
+    scrollFeed(kind === "user");  // новая фраза — к ней, остальное — только если читаем низ
+  }
+
+  // статус карточки: ok ✓ / err ✕ / skip — ; dur — секунды рядом со значком
+  function markToolDone(cid, status, dur){
+    let chip = null;
+    if (cid)
+      chip = document.querySelector(`#feed .tool[data-cid="${cid}"]:not(.done)`);
+    if (!chip){
+      const chips = document.querySelectorAll("#feed .tool:not(.done)");
+      chip = chips[chips.length - 1];  // без cid — последняя живая (совместимость)
+    }
+    if (!chip) return;
+    const st = status === "err" ? "err" : status === "skip" ? "skip" : "ok";
+    chip.classList.add("done", st);
+    chip.dataset.dur = dur || 0;
+    window.eraMotion?.tools(st);
+    const mark = chip.querySelector(".st");
+    if (mark){
+      mark.classList.remove("run");
+      mark.classList.add(st);
+      const secs = dur >= 1
+        ? " " + (dur >= 10 ? Math.round(dur) : Math.round(dur * 10) / 10) + " с"
+        : "";
+      mark.innerHTML = renderIcon(st === "err" ? "close" : st === "skip" ? "minus" : "check");
+      mark.append(secs);
+      mark.setAttribute("aria-label", ({ok:"Готово", err:"Ошибка", skip:"Пропущено"})[st] + secs);
+    }
+    foldSteps(false);
+  }
+  function finishAllTools(){
+    // ход упал: все «работающие» карточки закрываем нейтральным «—»
+    document.querySelectorAll("#feed .tool:not(.done)").forEach(ch => {
+      ch.classList.add("done", "skip");
+      const mark = ch.querySelector(".st");
+      if (mark){ mark.classList.remove("run"); mark.classList.add("skip"); mark.innerHTML = renderIcon("minus"); mark.setAttribute("aria-label", "Пропущено"); }
+    });
+    window.eraMotion?.tools();
+    foldSteps(true);
+  }
+  // живой счётчик на работающих карточках: «7 с…» — видно, ЧТО затянулось
+  setInterval(() => {
+    if (document.hidden) return;
+    document.querySelectorAll("#feed .tool:not(.done)").forEach(ch => {
+      const mark = ch.querySelector(".st.run");
+      if (!mark) return;
+      const s = Math.floor((Date.now() - (+ch.dataset.t0 || Date.now())) / 1000);
+      mark.textContent = (s >= 60
+        ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : s) + " с…";
+    });
+  }, 1000);
+
+  // ── карточки-ссылки: тип цели → иконка и подпись ──
+  const LNK_ICONS = {site:"globe", video:"play", folder:"folder", doc:"file",
+                     image:"image", code:"code", file:"file"};
+  function lnkSub(t){
+    if (/^https?:\/\//.test(t)){
+      try{
+        const u = new URL(t);
+        const host = u.host.replace(/^www\./, "");
+        const path = u.pathname === "/" ? "" : u.pathname;
+        return host + path;
+      }catch(e){ return t.replace(/^https?:\/\//, ""); }
+    }
+    const i = t.lastIndexOf("\\") , j = t.lastIndexOf("/");
+    const k = Math.max(i, j);
+    return k >= 0 ? "…" + t.slice(k) : t;
+  }
+  function addLnk(p){
+    const feed = $("feed");
+    ensureDay();
+    const d = document.createElement("div");
+    d.className = "lnk"; d.title = p.target;
+    d.setAttribute("role", "group");
+    d.setAttribute("aria-label", p.text);
+    const kind = LNK_ICONS[p.kind] ? p.kind : "file";
+    const ico = document.createElement("span");
+    ico.className = "l-ico"; ico.innerHTML = renderIcon(LNK_ICONS[kind]);
+    const tx = document.createElement("div");
+    tx.className = "l-tx";
+    const nm = document.createElement("span");
+    nm.className = "l-name"; setInlineMd(nm, p.text);
+    const sub = document.createElement("span");
+    sub.className = "l-sub"; sub.textContent = lnkSub(p.target);
+    tx.append(nm, sub);
+    d.append(ico, tx);
+    // Действия явно доступны с клавиатуры и не спрятаны за наведением.
+    const acts = document.createElement("div");
+    acts.className = "l-acts";
+    const open = document.createElement("button");
+    open.className = "l-act"; open.type = "button";
+    open.innerHTML = renderIcon("launch");
+    open.title = "Открыть";
+    open.setAttribute("aria-label", "Открыть " + p.text);
+    open.onclick = e => { e.stopPropagation(); api && api.open_path(p.target); };
+    acts.appendChild(open);
+    if (!/^https?:\/\//.test(p.target)){
+      const folder = document.createElement("button");
+      folder.className = "l-act";
+      folder.innerHTML = renderIcon("folder");
+      folder.title = "Открыть папку";
+      folder.setAttribute("aria-label", "Открыть папку для " + p.text);
+      folder.onclick = e => { e.stopPropagation(); api && api.open_parent(p.target); };
+      acts.appendChild(folder);
+    }
+    const copy = document.createElement("button");
+    copy.className = "l-act"; copy.innerHTML = renderIcon("copy");
+    copy.title = "Копировать " + (/^https?:\/\//.test(p.target) ? "ссылку" : "путь");
+    copy.setAttribute("aria-label", copy.title + " — " + p.text);
+    copy.onclick = e => {
+      e.stopPropagation();
+      copyText(p.target, copy, "✓", "⧉");
+    };
+    acts.appendChild(copy);
+    d.appendChild(acts);
+    d.onclick = e => {
+      if (!e.target.closest("a[data-href]")) api && api.open_path(p.target);
+    };
+    d.title = p.target + " · " + hhmm();
+    feed.insertBefore(d, mdBubble?.isConnected ? mdBubble : null);
+    while (feed.children.length > 200) feed.removeChild(feed.firstChild);
+    scrollFeed();
+  }
+
+  // ── служебная подсказка в заголовке, справа от имени ──
+  let hintTimer = null;
+  function showHint(t){
+    const h = $("hint");
+    setInlineMd(h, t);
+    h.title = t;  // обрезанное по ширине читается целиком во всплывающей
+    h.classList.add("show");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => h.classList.remove("show"), 4000);
+  }
+
+  // ── окошко настроек ──
+  const voicePick = $("set-voice-profile");
+  let voiceVersion = 0, savedVoice = "";
+  function showVoice(id){
+    voicePick.value = savedVoice = id;
+    const selected = voicePick.selectedOptions[0];
+    setAssistant(selected?.dataset.assistant);
+    $("voice-profile-note").textContent = selected?.dataset.note || "";
+  }
+  function fillVoice(s){
+    setAssistant(s.assistant_name);
+    const profiles = Array.isArray(s.voice_profiles) ? s.voice_profiles : [];
+    $("voice-profile-row").hidden = !profiles.length;
+    if (!profiles.length) return;
+    const options = profiles.map(profile => {
+      const option = new Option(profile.title, profile.id);
+      option.dataset.assistant = profile.assistant_name || "";
+      if (profile.assistant_name) option.title = profile.assistant_name + " · " + profile.note;
+      option.dataset.note = profile.note || "";
+      return option;
+    });
+    const known = profiles.some(profile => profile.id === s.voice_profile);
+    if (!known){
+      const custom = new Option("Свой голос", "");
+      custom.disabled = true;
+      custom.dataset.note = "Задан в файле настроек";
+      options.unshift(custom);
+    }
+    voicePick.replaceChildren(...options);
+    showVoice(known ? s.voice_profile : "");
+  }
+  async function openSettings(){
+    closeJobs(); closeWork();
+    window.eraCapabilities($("installation-report"),()=>api.check_capabilities());
+    $("settings").classList.remove("hidden");
+    syncOverlayFocus();
+    $("set-mic").focus();
+    $("theme-val").textContent = THEME_RU[appearance.preset];
+    $("set-unavail").classList.add("hidden");
+    if (!api) return;
+    try{
+      const version = backendVersion, voice = ++voiceVersion;
+      const s = await api.get_settings();
+      wakeOn = !!s.wake;
+      setMic(!!s.mic);
+      $("set-speak").checked = s.speak !== false;
+      if (voice === voiceVersion && !voicePick.disabled) fillVoice(s);
+      $("set-wake").checked = !!s.wake;
+      $("set-owner").checked = !!s.owner;
+      $("set-bargein").checked = !!s.bargein;
+      $("set-stream").checked = !!s.stream;
+      $("set-speed").value = s.speed || 1;
+      $("speed-val").textContent = fmtSpeed(s.speed || 1);
+      if (version === backendVersion) fillBackend(s);
+    }catch(e){
+      // голосовой цикл не отвечает: честно говорим, что значения могут врать,
+      // а не показываем молча выключенные галочки
+      $("set-unavail").classList.remove("hidden");
+    }
+  }
+  // Диалог и настройки используют один источник состояния. Для API проверка выполняется по кнопке.
+  let backendTimer = 0, backendVersion = 0, changingBackend = false;
+  const modelDialog = $("model-dialog");
+  const modelButton = $("era-model");
+  function lockBackend(){
+    changingBackend = true;
+    ++backendVersion;
+    $("set-backend").disabled = true;
+    $("model-retry").disabled = true;
+    for (const b of $("model-options").children) b.disabled = true;
+    $("model-api-edit").disabled = true;
+    $("api-fields").disabled = true;
+  }
+  const apiConnection = window.EraModelApi($, async (action, payload) => {
+    lockBackend();
+    try {
+      return await api.model_api(action, payload);
+    } finally {
+      changingBackend = false;
+      $("api-fields").disabled = false;
+      void watchBackend();
+    }
+  });
+  async function editApi(){
+    modelDialog.close();
+    if ($("settings").classList.contains("hidden")) await openSettings();
+    if (!$("settings").classList.contains("hidden")) apiConnection.open();
+  }
+  $("model-api-edit").onclick = editApi;
+  function fillBackend(s){
+    const pick = $("set-backend"), list = s.backends || [];
+    apiConnection.update(s, changingBackend);
+    const stamp = JSON.stringify([list, apiConnection.host]);
+    if (pick.dataset.list !== stamp){
+      pick.dataset.list = stamp;
+      pick.replaceChildren(...list.map(b => new Option(
+        b.id === "api" && apiConnection.configured() ? "API · " + b.title : b.title, b.id)));
+      $("model-options").replaceChildren(...list.map(b => {
+        const button = el("button", "model-choice");
+        button.type = "button";
+        button.dataset.backend = b.id;
+        const icon = el("span", "model-symbol");
+        icon.innerHTML = renderIcon(b.id === "api" ? "globe" : "cpu");
+        const info = el("span", "model-info");
+        const endpoint = b.id === "api" ? apiConnection.host : b.engine;
+        const description = b.id === "api" && !apiConnection.configured()
+          ? "Настроить подключение" : endpoint + (b.vision ? " · Текст и изображения" : " · Текст");
+        info.append(el("strong", null, b.title), el("small", null, description));
+        button.append(icon, info, el("span", "model-indicator"));
+        button.onclick = () => void changeBackend(b.id);
+        return button;
+      }));
+    }
+    pick.value = s.backend || "";
+    const busy = s.backend_busy, error = s.backend_error;
+    const viaApi = s.backend === "api";
+    const name = viaApi ? s.api_config?.model || s.model_name || s.model
+      : s.model_name || String(s.model || "").split(/[\\/]/).pop();
+    const title = pick.selectedOptions[0]?.textContent || name;
+    const ready = !!(name && !busy && !error);
+    // У профилей Basalt один идентификатор модели, окно контекста есть в названии профиля.
+    const profile = list.find(b => b.id === s.backend);
+    const localLabel = name && profile?.engine === "Basalt" ? profile.engine + " · " + title : name;
+    const selected = viaApi && name ? "Выбрано · " + name : localLabel;
+    const status = busy || error || selected || "Сервер модели не отвечает";
+    $("profile-model").textContent = viaApi ? "Модель по API" : "Локальная модель";
+    $("model-api-edit").hidden = !apiConnection.configured();
+    $("model-api-edit").disabled = !!busy || changingBackend;
+    pick.disabled = !!busy || !list.length || changingBackend;
+    $("set-model").textContent = status;
+    $("set-model").title = name || status;
+    $("model-retry").hidden = !!(busy || ready || !pick.value);
+    $("model-retry").disabled = !!busy || changingBackend;
+    $("engine-info").hidden = !s.dialog_engine || !s.job_engine;
+    const engineName = id => id === "dsh" ? "DeepSeek Harness" : "Эра";
+    $("engine-detail").textContent = "Диалог — " + engineName(s.dialog_engine)
+      + " · Фоновые задачи — " + engineName(s.job_engine);
+    modelButton.classList.toggle("available", ready);
+    modelButton.classList.toggle("loading", !!busy);
+    modelButton.title = status;
+    const label = ready ? title : busy ? "Загрузка · " + title : title ? title + " · Нет связи" : status;
+    modelButton.firstElementChild.textContent = label;
+    modelButton.setAttribute("aria-label", "Сменить модель. " + label);
+    for (const button of $("model-options").children){
+      const current = button.dataset.backend === s.backend;
+      button.setAttribute("aria-pressed", String(current));
+      button.disabled = !!busy || changingBackend;
+      button.lastElementChild.innerHTML = !current ? "" : renderIcon(ready ? "check" : "refresh");
+      button.title = current && !ready && !busy ? "Повторить загрузку" : "";
+      button.dataset.ready = String(current && ready);
+    }
+    $("model-state").textContent = ready ? (viaApi ? selected : "Подключено · " + selected)
+      : busy || status + ". Нажмите на модель для повторной попытки.";
+    $("model-state").classList.toggle("error", !ready && !busy);
+    clearTimeout(backendTimer);
+    if (busy || modelDialog.open || !$("settings").classList.contains("hidden"))
+      backendTimer = setTimeout(watchBackend, 1500);
+  }
+  async function watchBackend(){
+    clearTimeout(backendTimer);
+    if (!api || changingBackend) return;
+    const version = ++backendVersion;
+    try {
+      const settings = await api.get_settings();
+      if (version === backendVersion) fillBackend(settings);
+    } catch (e) {
+      if (version !== backendVersion) return;
+      modelButton.classList.remove("available", "loading");
+      modelButton.firstElementChild.textContent = $("model-state").textContent = "Нет связи с Эрой";
+      if (modelDialog.open || !$("settings").classList.contains("hidden"))
+        backendTimer = setTimeout(watchBackend, 2500);
+    }
+  }
+  async function changeBackend(id){
+    if (!api || changingBackend) return;
+    const button = Array.from($("model-options").children).find(b => b.dataset.backend === id);
+    if (!button || button.disabled) return;
+    if (id === "api" && !apiConnection.configured()){
+      $("set-backend").value = apiConnection.active;
+      return editApi();
+    }
+    if (button.dataset.ready === "true") { modelDialog.close(); return; }
+    lockBackend();
+    $("model-state").classList.remove("error");
+    $("model-state").textContent = $("set-model").textContent = "Переключаю на " + button.querySelector("strong").textContent;
+    let message = "";
+    try {
+      const result = await api.set_setting("backend", id);
+      if (result !== "ок") throw new Error(result);
+    } catch (error) {
+      message = error.message || String(error);
+    } finally {
+      changingBackend = false;
+      $("api-fields").disabled = false;
+      await watchBackend();
+    }
+    if (message){
+      if (modelDialog.open) $("model-state").textContent = message;
+      else showHint(message);
+    }
+  }
+  $("set-backend").onchange = event => void changeBackend(event.target.value);
+  $("model-retry").onclick = () => void changeBackend($("set-backend").value);
+  modelButton.onclick = () => {
+    modelDialog.showModal();
+    $("model-options").querySelector('[aria-pressed="true"]')?.focus();
+    void watchBackend();
+  };
+  $("model-close").onclick = () => modelDialog.close();
+  modelDialog.onclick = event => {
+    if (event.target !== modelDialog) return;
+    const r = modelDialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)
+      modelDialog.close();
+  };
+  function closeSettings(restoreFocus = false){
+    apiConnection.close();
+    $("settings").classList.add("hidden");
+    syncOverlayFocus();
+    if (restoreFocus) $("btn-gear").focus();
+  }
+  function fmtSpeed(v){ return (+v).toFixed(2).replace(/\.?0+$/, "") + "×"; }
+  $("btn-gear").onclick = () =>
+    $("settings").classList.contains("hidden") ? openSettings() : closeSettings(true);
+  $("btn-s-close").onclick = () => closeSettings(true);
+
+  const jobsPanel = $("jobs-panel");
+  const jobsList = $("jobs-list");
+  let jobsSnapshot = "", jobsBusy = false, jobsRefreshing = false, jobsPoll = null;
+  let jobsFilter = "all";
+  let jobView = null;
+
+  function syncNavigation(){
+    const current = !workPanel.classList.contains("hidden") ? "btn-work"
+      : !jobsPanel.classList.contains("hidden") ? "btn-jobs"
+      : !$("settings").classList.contains("hidden") ? "btn-gear" : "btn-dialog";
+    for (const id of ["btn-dialog", "btn-work", "btn-jobs", "btn-gear"]){
+      const button = $(id), active = id === current;
+      button.classList.toggle("active", active);
+      if (active) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+    $("btn-gear").setAttribute("aria-expanded", String(current === "btn-gear"));
+  }
+  function syncOverlayFocus(){
+    const panelOpen = !jobsPanel.classList.contains("hidden") || !$("settings").classList.contains("hidden")
+      || !workPanel.classList.contains("hidden");
+    for (const id of ["feed", "atchips", "composer"]) $(id).inert = panelOpen;
+    $("mode-bar").classList.toggle("panel-open", panelOpen);
+    syncNavigation();
+    window.eraMotion?.layout();
+    updateFeedLatest();
+  }
+  $("btn-dialog").onclick = () => { closeJobs(); closeSettings(); closeWork(); $("inp").focus(); };
+
+  // ── Работа: режимы, текущий проект, результат на проверке ─────────────
+  const workPanel = $("work-panel");
+  let workState = {active: null, project: null, modes: []};
+  let workModeSeen = null;  // режим, о котором владелец уже знает (для строки в ленте)
+  const PREVIEW_STATE = {review: "на проверке", rework: "в работе", accepted: "принято"};
+  function el(tag, className, text){
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function workButton(label, title, onClick, primary){
+    const button = el("button", "work-button" + (primary ? " primary" : ""), label);
+    button.type = "button"; button.title = title; button.onclick = onClick;
+    return button;
+  }
+  function fileUrl(path){
+    // # и ? в имени файла encodeURI не трогает — а для браузера это конец пути
+    return encodeURI("file:///" + String(path).replace(/\\/g, "/").replace(/^\/+/, ""))
+      .replace(/#/g, "%23").replace(/\?/g, "%3F");
+  }
+  async function workAction(action, value = ""){
+    if (!api || !api.work_action) return;
+    try {
+      const result = await api.work_action(action, value);
+      if (result && result !== "ок") showHint(String(result));
+      else return true;
+    } catch (error) { showHint("Не получилось: " + String(error)); }
+  }
+  $("ps-catalog").onclick=()=>EraProjectSpace.catalog(api,refreshWork);
+  $("era-projects").onclick = $("era-search").onclick = () => {
+    if (api?.project_space) EraProjectSpace.catalog(api, async () => {
+      await refreshWork();
+      toDialog();
+    });
+  };
+  $("era-new").onclick = () => {
+    if (!jobsPanel.classList.contains("hidden")) closeJobs();
+    openJobs(true);
+  };
+  $("era-files").onclick = () => {
+    $("btn-dialog").click();
+    $("btn-attach").click();
+  };
+  $("era-mode").onclick = () => openWork();
+  $("work-routing").onclick = async event => {
+    const choice = event.target.closest("[data-routing]");
+    if (choice && await workAction("routing", choice.dataset.routing)) {
+      await refreshWork();
+      toDialog();
+    }
+  };
+  $("era-mic").onclick = () => $("btn-mic").click();
+  async function refreshWork(){
+    if (!api || !api.work_state) return;
+    try {
+      const state = await api.work_state();
+      workModeSeen = state.active ? state.active.id : null;
+      renderWork(state);
+    } catch (error) { /* мост без режимов — вкладка остаётся пустой */ }
+  }
+  function toDialog(){
+    closeWork(); closeJobs(); closeSettings();
+    $("inp").focus();
+    if (workState.active) showHint("Режим «" + workState.active.title + "» включён — напишите, что нужно сделать");
+  }
+  const videoDesk = el("details","video-desk");
+  function showEditor(active,project,host){
+    const id = active?.id==="video" && project ? String(project.path || project.id || project.title) : "";
+    if (!id || !api?.video_editor) {videoDesk.remove();videoDesk.dataset.project="";return;}
+    host.after(videoDesk);
+    if (videoDesk.dataset.project===id) return;
+    videoDesk.dataset.project=id;
+    videoDesk.open=false;
+    const heading=el("summary",null,"Монтажный стол");
+    const content=el("div","vd-body");
+    videoDesk.replaceChildren(heading,content);
+    videoDesk.ontoggle=()=>{
+      if (videoDesk.open && !content.childElementCount) loadVersions();
+    };
+    async function call(action,data={}){
+      const result=await api.video_editor(action,data);
+      if (result.error) throw new Error(result.error);
+      return result;
+    }
+    function field(name,node){
+      const label=el("label","vd-field");
+      label.append(el("span",null,name),node);
+      return label;
+    }
+    async function loadVersions(){
+      const select=el("select"), panel=el("div","vd-plan"),msg=el("p","job-meta","Открываю сборки…");
+      content.replaceChildren(field("Монтажный план",select),panel,msg,
+        workButton("Обновить список","Заново прочитать сборки с диска",loadVersions));
+      let request=0;
+      select.onchange=async()=>{
+        const rev=++request;
+        const key=select.value;
+        panel.replaceChildren();
+        try{
+          const plan=await call("open",{id:key});
+          if (rev!==request) return;
+          msg.textContent="";
+          draw(panel,msg,key,plan,select);
+        }catch(e){msg.textContent=e.message}
+      };
+      try{
+        const {items}=await call("list");
+        if (!items.length){
+          msg.textContent="Здесь появятся раскадровки и готовые сборки видеопроекта.";
+          return;
+        }
+        for(const v of items) select.add(new Option(v.date+" · "+v.name,v.id));
+        await select.onchange();
+      }catch(e){msg.textContent=e.message}
+    }
+    function draw(panel,msg,key,plan,select){
+      const changes=new Map();
+      const names={title:"Заголовок",detail:"Пояснение",caption:"Подпись",voice:"Озвучка",text:"Титр"};
+      const strip=el("div","vd-strip"), editor=el("div","vd-edit");
+      const time=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+      const summary=el("p","job-meta",(plan.estimated ? "Оценка " : "")+time(plan.length)+" · "+plan.items.length+" сцен · "+
+        (plan.speech ? "Запись диктора" : "Сценарий"));
+      let selected=0;
+      function choose(i){
+        selected=i;
+        const s=plan.items[i];
+        for(const [j,b] of [...strip.children].entries()) b.setAttribute("aria-pressed",String(i===j));
+        const title=el("strong",null,(i+1)+" · "+s.kind+" · "+time(s.start)+" – "+time(s.start+s.duration));
+        editor.replaceChildren(title);
+        const dir=s.director || {};
+        function modify(k,value,base){
+          const patch=changes.get(i)||{};
+          if(value===base) delete patch[k];else patch[k]=value;
+          if(Object.keys(patch).length)changes.set(i,patch);else changes.delete(i);
+          strip.children[i].classList.toggle("changed",changes.has(i));
+          msg.textContent=changes.size ? "Изменено сцен · "+changes.size+". Сохрани план или запусти сборку." : "";
+        }
+        if(dir.role) title.textContent=dir.role+" · "+title.textContent;
+        if(dir.description)editor.append(el("p","job-meta",dir.description));
+        if(dir.movable || dir.layers){
+          const angle=el("select"), anchor=el("input");
+          for(const [code,label] of Object.entries(plan.angles))angle.add(new Option(label,code));
+          angle.value=changes.get(i)?.angle ?? dir.angle;
+          anchor.type="text";anchor.maxLength=60;
+          anchor.placeholder="Слово из фразы";anchor.value=changes.get(i)?.anchor ?? dir.anchor ?? "";
+          const focus=el("div","vd-point");
+          const preview=el("div","vd-sketch");
+          const show=workButton("Эскиз действия","Посмотреть три фазы без сборки видео",async()=>{
+            show.disabled=true;
+            preview.replaceChildren(el("span","job-meta","Рисую…"));
+            try {
+              const data=await call("sketch",{id:key,index:i,fields:changes.get(i)||{},
+                style:plan.style,subtitles:sub.checked});
+              preview.replaceChildren();
+              for(const [j,item] of data.frames.entries()){
+                const fig=el("figure"), img=el("img");
+                img.alt=["Начало","Акцент","Конец"][j];img.src=item.image;
+                fig.append(img,el("figcaption",null,img.alt+" · "+item.time+" с"));
+                preview.append(fig);
+              }
+            }catch(err){preview.replaceChildren(el("span","job-meta",err.message))}
+            finally{show.disabled=false}
+          });
+          if(dir.movable){
+            focus.append(field("Камера",angle),field("Акцент",anchor));
+            angle.onchange=()=>{modify("angle",angle.value,dir.angle);preview.replaceChildren()};
+            anchor.oninput=()=>{modify("anchor",anchor.value,dir.anchor||"");preview.replaceChildren()};
+          }
+          focus.append(show);
+          editor.append(focus,preview);
+        }
+        for (const [k,v] of Object.entries(s.fields)){
+          const input=el(k==="background" ? "input" : "textarea");
+          if(k==="background")input.type="color";
+          input.rows=k==="voice" ? 3 : 2;
+          input.maxLength=k.startsWith("layer_") ? 600 : 300;
+          input.value=changes.get(i)?.[k] ?? v ?? "";
+          input.oninput=()=>{
+            modify(k,input.value,v||"");
+            editor.querySelector(".vd-sketch")?.replaceChildren();
+          };
+          const label=k==="background" ? "Фон" : (names[k] || "Слой "+(Number(k.slice(6))+1));
+          editor.append(field(label,input));
+        }
+      }
+      plan.items.forEach((s,i)=>{
+        const b=el("button",null,String(i+1));
+        b.type="button";b.title=time(s.start)+" · "+s.kind;
+        b.style.flexGrow=String(Math.max(.4,s.duration));
+        b.onclick=()=>choose(i);
+        strip.append(b);
+      });
+      if(plan.items.length) choose(0);
+      const sub=el("input");sub.type="checkbox";sub.checked=plan.subtitles;
+      const formats=el("div","vd-formats");
+      for (const f of ["wide","shorts","reels","tiktok","square","draft"]){
+        const check=el("input");check.type="checkbox";check.value=f;check.checked=f===plan.preset;
+        formats.append(field(f,check));
+      }
+      const exportButton=workButton("Собрать в фоне","Поставить выбранные форматы в очередь",async()=>{
+        const targets=[...formats.querySelectorAll("input:checked")].map(c=>c.value);
+        if (!targets.length){msg.textContent="Выбери формат.";return}
+        exportButton.disabled=true;select.disabled=true;
+        try{
+          const result=await call("queue",{id:key,formats:targets,subtitles:sub.checked,
+            changes:[...changes].map(([index,fields])=>({index,fields}))});
+          msg.textContent="Добавлено в очередь · "+result.job;
+          msg.append(workButton("Открыть задачи","Прогресс рендера",()=>openJobs()));
+        }catch(e){msg.textContent=e.message}
+        finally{exportButton.disabled=false;select.disabled=false}
+      },true);
+      const save=workButton("Сохранить план","Отдельная версия без рендера",async()=>{
+        save.disabled=true;
+        try{
+          const reply=await call("save",{id:key,subtitles:sub.checked,
+            changes:[...changes].map(([index,fields])=>({index,fields}))});
+          msg.textContent="Сохранено · "+reply.saved+". Чтобы открыть, обнови список.";
+        }catch(e){msg.textContent=e.message}
+        finally{save.disabled=false}
+      });
+      panel.append(summary,strip,editor,field("Субтитры",sub),
+        el("span","job-meta","Форматы экспорта"),formats,
+        el("span","job-meta","Исходная версия останется. Перед сменой плана сохрани правки."),save,exportButton);
+    }
+  }
+
+  function renderWork(state){
+    workState = state || workState;
+    const active = workState.active, project = workState.project;
+    const routing = workState.auto === false ? "plain" : "auto";
+    for (const b of $("work-routing").children)
+      b.setAttribute("aria-pressed", String(!active && b.dataset.routing === routing));
+    $("work-intro").textContent = active
+      ? "Сейчас работает «" + active.title + "». Выберите «Авто» или «Без режима», чтобы выйти. Проект сохранится."
+      : routing === "auto" ? "Профиль подбирается по задаче. Для продолжения проекта можно открыть его вручную."
+      : "Обычный диалог с инструментами. Автовыбор профиля выключен. Его можно выбрать ниже.";
+    const current = $("work-current");
+    current.replaceChildren();
+    current.hidden = !active;
+    showEditor(active,project,current);
+    if (active){
+      const head = el("div", "wc-head");
+      const icon = el("span", "wc-ico"); icon.innerHTML = renderIcon(window.eraModeIcon(active));
+      head.append(icon, el("h2", "wc-name", active.title), el("span", "job-state", "включён"));
+      current.append(head, el("p", "wc-summary", active.summary));
+      const row = el("div", "wc-project");
+      row.append(el("span", "wc-label", "Проект"),
+                 el("span", "wc-value", project ? (project.title || "без названия") : "начнётся с первого задания"));
+      const last = project && (project.results || []).at(-1);
+      if (last) row.append(el("span", "job-state",
+                              "версия " + last.version + " · " + (PREVIEW_STATE[last.status] || last.status)));
+      current.append(row);
+      if (project && project.stage && project.stage !== "Завершён") current.append(el("p", "wc-stage", project.stage));
+      const actions = el("div", "wc-actions");
+      actions.append(workButton("К диалогу", "Написать или сказать, что нужно сделать", toDialog, true));
+      if (project) actions.append(workButton("Новый проект", "Начать отдельную работу", () =>
+        window.EraProjectSpace?.roles.includes(active.id) ? EraProjectSpace.create(api,active,refreshWork) : workAction("new_project")));
+      actions.append(workButton("Выйти из режима", "Вернуться к обычному диалогу", () => workAction("deactivate")));
+      current.append(actions);
+      if(project && window.EraProjectSpace?.roles.includes(active.id)){
+        const launch=tab=>EraProjectSpace.open(api,workState,tab,()=>void refreshWork(),text=>{
+          toDialog();
+          const input=$("inp");
+          input.value=[input.value.trim(),text].filter(Boolean).join("\n\n");
+          input.dispatchEvent(new Event("input",{bubbles:true}));
+          input.focus();
+        });
+        const tools=el("div","wc-actions");
+        tools.append(workButton("План проекта","Цель, ограничения и этапы",()=>launch("brief"),true),
+          workButton("Запуски","Выполнить этапы плана по очереди",()=>launch("runs")),
+          workButton("Предложения","Принять или отклонить предложения помощника",()=>launch("notes")),
+          workButton("История","Редакции и связанные проекты",()=>launch("history")));
+        if(last || project?.data?.origin)tools.append(
+          workButton("Передать материалы","Создать проект другого режима с выбранными файлами",()=>launch("send")));
+        current.append(tools);
+        if(project?.data?.origin){
+          const origin=project.data.origin;
+          current.append(el("p","wc-summary","В sources · "+(origin.files||[origin]).map(f=>f.file).join(", ")));
+        }
+      } else if(!project && window.EraProjectSpace?.roles.includes(active.id)){
+        actions.prepend(workButton("Создать проект","Создать отдельный проект с планом",()=>EraProjectSpace.create(api,active,refreshWork)));
+      }
+      if (active.stages && active.stages.length){
+        const at = project && project.stage ? active.stages.indexOf(project.stage) : -1;
+        const done = !!project && project.stage === "Завершён";
+        const stages = el("ol", "wc-stages");
+        active.stages.forEach((text, i) => {
+          const item = el("li", null, text);
+          item.dataset.status = done || i < at ? "done" : i === at ? "in_progress" : "pending";
+          stages.append(item);
+        });
+        current.append(el("h3", "wc-sub", "Этапы"), stages);
+      }
+      const extra = el("details", "wc-extra");
+      extra.append(el("summary", null, "Форматы, методики, возможности"));
+      if (active.presets && active.presets.length){
+        const chips = el("div", "wc-chips");
+        for (const preset of active.presets){
+          if(!preset.starter){
+            chips.append(el("span", "wc-chip", preset.title));continue;
+          }
+          const chip=el("button","wc-chip role-starter",preset.title);
+          chip.type="button";chip.title=preset.starter;
+          chip.onclick=()=>{
+            const input=$("inp");
+            toDialog();
+            const prefix=input.value.trim()?input.value+"\n":"";
+            input.value=prefix+preset.starter;
+            input.dispatchEvent(new Event("input",{bubbles:true}));
+            const marker=/\[[^\]]+\]/.exec(preset.starter);
+            if(marker)input.setSelectionRange(prefix.length+marker.index,prefix.length+marker.index+marker[0].length);
+            input.focus();
+          };
+          chips.append(chip);
+        }
+        extra.append(el("h4", null, "Форматы результата"), chips);
+      }
+      if (active.skills && active.skills.length){
+        const list = el("ul", "wc-list");
+        for (const skill of active.skills) list.append(el("li", null, skill.title));
+        extra.append(el("h4", null, "Методики"), list);
+      }
+      if (active.capabilities && active.capabilities.length){
+        const list = el("ul", "wc-caps");
+        for (const capability of active.capabilities){
+          const item = el("li", "wc-cap");
+          item.dataset.status = capability.status || "planned";
+          item.append(el("span", "cap-name", capability.title),
+                      el("span", "cap-note", capability.note || ""));
+          list.append(item);
+        }
+        extra.append(el("h4", null, "Возможности"), list);
+      }
+      if (extra.children.length > 1) current.append(extra);
+    }
+    const grid = $("work-mode-list");
+    grid.replaceChildren();
+    for (const mode of workState.modes || []){
+      const on = !!active && active.id === mode.id;
+      const card = el("article", "work-mode");
+      card.dataset.active = String(on);
+      const head = el("div", "wm-head");
+      const icon = el("span", "wm-ico"); icon.innerHTML = renderIcon(window.eraModeIcon(mode));
+      head.append(icon, el("h3", "wm-title", mode.title));
+      card.append(head, el("p", "wm-summary", mode.summary));
+      const facts = [mode.presets && mode.presets.length ? mode.presets.map(p => p.title).join(" · ") : "",
+                     mode.skills && mode.skills.length ? "методик: " + mode.skills.length : ""]
+        .filter(Boolean).join("  ·  ");
+      if (facts) card.append(el("p", "wm-facts", facts));
+      card.append(workButton(on ? "Включён" : "Включить",
+                             on ? "Режим уже включён" : "Включить режим «" + mode.title + "»",
+                             on ? toDialog : () => workAction("activate", mode.id), !on));
+      grid.append(card);
+    }
+    const projects = $("work-projects"), list = $("work-project-list");
+    const items = (active && mode_by(workState, active.id)?.projects) || [];
+    list.replaceChildren();
+    for (const item of items.slice(0, 6)){
+      const last = (item.results || []).at(-1);
+      const button = workButton("", "Продолжить проект «" + (item.title || "") + "»",
+                                () => workAction("open_project", item.path));
+      button.append(el("span", "wp-date", (item.updated || item.created || "").slice(0, 10)),
+                    el("span", "wp-title", item.title || "без названия"),
+                    el("span", "wp-state", last ? "версия " + last.version + " · "
+                      + (PREVIEW_STATE[last.status] || last.status) : "без результата"));
+      list.append(button);
+    }
+    projects.hidden = !items.length;
+    updateModeBar();
+  }
+  function mode_by(state, id){
+    return (state.modes || []).find(mode => mode.id === id) || null;
+  }
+  // В боковой панели используем тот же список, что и во вкладке «Работа».
+  function renderShortcuts(){
+    const {active, project, modes} = workState;
+    const projects = active && mode_by(workState, active.id)?.projects;
+    const recent = projects?.length > 0;
+    $("era-section").textContent = recent ? "Проекты" : "Режимы";
+    $("era-mode").firstElementChild.textContent = active?.title || (workState.auto === false ? "Без режима" : "Авто");
+    $("era-title").textContent = project?.title || "Диалог";
+    $("era-title").title = $("era-title").textContent;
+    const list = $("era-list");
+    list.replaceChildren();
+    for (const item of (recent ? projects : modes || [])){
+      const button = el("button");
+      const selected = recent ? item.path === project?.path : item.id === active?.id;
+      button.type = "button";
+      button.title = (recent ? "Открыть проект" : "Включить режим") + " «" + item.title + "»";
+      if (selected) button.setAttribute("aria-current", "true");
+      button.innerHTML = renderIcon(recent ? "folder" : window.eraModeIcon(item));
+      button.append(el("span", null, item.title || "Без названия"));
+      button.onclick = async () => {
+        if (selected || await workAction(recent ? "open_project" : "activate", recent ? item.path : item.id))
+          $("btn-dialog").click();
+      };
+      list.append(button);
+    }
+  }
+  function updateModeBar(){
+    const active = workState.active;
+    renderShortcuts();
+    $("mode-bar").hidden = !active;
+    $("work-dot").hidden = !active;
+    if (!active) return;
+    $("mode-bar-ico").innerHTML = renderIcon(window.eraModeIcon(active));
+    $("mode-bar-name").textContent = active.title;
+    const project = workState.project;
+    $("mode-bar-project").textContent = project ? "· " + (project.title || "проект") : "";
+    $("mode-bar-project").title = project ? (project.title || "") : "";
+  }
+  function onWorkEvent(p){
+    const was = workModeSeen;
+    workModeSeen = p.active ? p.active.id : null;
+    if (p.modes) renderWork(p);
+    else {  // короткое событие (сменился проект или статус версии): обновить, что видно
+      workState = {...workState, auto: p.auto ?? workState.auto, active: p.active || null, project: p.project || null};
+      updateModeBar();
+      if (!workPanel.classList.contains("hidden") || $("era-shortcuts").offsetWidth) void refreshWork();
+    }
+    syncPreview();
+    if (was !== workModeSeen)
+      addNote(p.active ? "Режим работы: «" + p.active.title + "». Напишите или скажите, что нужно сделать."
+                       : "Режим работы выключен — обычный диалог.");
+  }
+  function syncPreview(){
+    // карточка — по пути файла И номеру версии: у первой и второй версии ролика
+    // путь один и тот же, и «принято» вставало на старую карточку
+    const project = workState.project;
+    for (const result of (project && project.results) || []){
+      if (!result.path) continue;
+      const cards = document.querySelectorAll('#feed .preview[data-path="' + CSS.escape(String(result.path)) + '"]'
+        + '[data-version="' + (result.version || "") + '"]');
+      for (const card of cards){
+        if (card.dataset.state === result.status) continue;
+        card.dataset.state = result.status;
+        card.querySelector(".pv-state").textContent = PREVIEW_STATE[result.status] || result.status;
+        // кнопки решения — только у версии, которая ждёт ответа; заменённая
+        // новой версией и принятая остаются в ленте без них
+        card.querySelector(".pv-accept").hidden = result.status !== "review";
+        card.querySelector(".pv-rework").hidden = result.status !== "review";
+      }
+    }
+  }
+  function addPreview(p){
+    const feed = $("feed");
+    ensureDay();
+    const card = el("article", "preview");
+    card.dataset.path = p.path; card.dataset.state = "review"; card.dataset.time = hhmm();
+    card.dataset.version = p.version || "";
+    const head = el("div", "pv-head");
+    head.append(el("span", "pv-kind", "Результат" + (p.version ? " · версия " + p.version : "")),
+                el("span", "pv-state", PREVIEW_STATE.review));
+    card.append(head, el("h3", "pv-title", p.title || ""));
+    if (p.kind === "video"){
+      const video = document.createElement("video");
+      video.controls = true; video.preload = "metadata"; video.playsInline = true;
+      video.src = fileUrl(p.path);
+      if (p.poster) video.poster = "data:image/jpeg;base64," + p.poster;
+      video.setAttribute("aria-label", "Ролик «" + (p.title || "") + "»");
+      card.append(video);
+    } else if (p.kind === "audio"){
+      const audio = document.createElement("audio");
+      audio.controls = true; audio.preload = "metadata";
+      audio.src = fileUrl(p.path);
+      audio.setAttribute("aria-label", "Запись «" + (p.title || "") + "»");
+      card.append(audio);
+    } else if (p.poster){
+      const image = document.createElement("img");
+      image.src = "data:image/jpeg;base64," + p.poster; image.alt = p.title || ""; image.draggable = false;
+      card.append(image);
+    }
+    if (p.text) card.append(el("div", "pv-text", p.text));
+    if (p.summary) card.append(el("p", "pv-summary", p.summary));
+    if (p.facts && p.facts.length){
+      const facts = el("ul", "pv-facts");
+      for (const fact of p.facts) facts.append(el("li", null, fact));
+      card.append(facts);
+    }
+    const title = p.title || "";
+    const actions = el("div", "pv-actions");
+    const accept = workButton("Принимаю", "Сообщить помощнику, что результат принят", () => {
+      if (!api || !api.send_text) return;
+      accept.disabled = true;  // Эра отвечает несколько секунд — без повторной отправки
+      setTimeout(() => { accept.disabled = false; }, 20000);
+      api.send_text("Принимаю результат: " + title);
+    });
+    const rework = workButton("Переделать", "Написать, что изменить", () => {
+      toDialog();
+      $("inp").value = "Переделай «" + title + "»: ";
+      sizeInput(); updateSendMode();
+      $("inp").focus();
+      $("inp").setSelectionRange($("inp").value.length, $("inp").value.length);
+    });
+    accept.classList.add("pv-accept");
+    rework.classList.add("pv-rework");
+    actions.append(
+      accept, rework,
+      workButton("Папка", "Открыть папку с файлом", () => api && api.open_parent(p.path)),
+      workButton("Открыть", "Открыть файл в программе по умолчанию", () => api && api.open_path(p.path)));
+    card.append(actions);
+    feed.appendChild(card);
+    while (feed.children.length > 200) feed.removeChild(feed.firstChild);
+    scrollFeed(true);
+  }
+  function openWork(){
+    closeJobs(); closeSettings();
+    workPanel.classList.remove("hidden");
+    $("btn-work").setAttribute("aria-expanded", "true");
+    syncOverlayFocus();
+    $("btn-work-close").focus();
+    void refreshWork();
+  }
+  function closeWork(restoreFocus = false){
+    workPanel.classList.add("hidden");
+    $("btn-work").setAttribute("aria-expanded", "false");
+    syncOverlayFocus();
+    if (restoreFocus) $("btn-work").focus();
+  }
+  $("btn-work").onclick = () => workPanel.classList.contains("hidden") ? openWork() : closeWork(true);
+  $("btn-work-close").onclick = () => { closeWork(true); $("inp").focus(); };
+  $("mode-bar-open").onclick = () => { if (workPanel.classList.contains("hidden")) openWork(); };
+  $("mode-bar-exit").onclick = () => workAction("deactivate");
+
+  function jobElement(tag, text, className){
+    const el = document.createElement(tag);
+    el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  }
+  function activityText(id, value){
+    if ($(id).textContent !== value) $(id).textContent = value;
+  }
+  function activityMarkdown(id, value){ setMdText($(id), value); }
+  const activityClock = new Intl.DateTimeFormat("ru-RU", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+  function activityTime(timestamp){
+    return activityClock.format(new Date(timestamp * 1000));
+  }
+  function activityDuration(seconds){
+    const minutes = Math.floor(Math.max(0, seconds) / 60);
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return hours ? hours + " ч" + (rest ? " " + rest + " мин" : "") : rest + " мин";
+  }
+  function updateActivityHeader(view, job){
+    $("job-inspector").dataset.status = job.status;
+    activityText("activity-status", JOB_STATUS_RU[job.status] || job.status);
+    // Название — первая строка запроса; весь запрос лежит в свёрнутом «Задача».
+    const text = String(job.prompt || "").trim();
+    const head = text.split(/\r?\n/)[0].slice(0, 80);
+    activityMarkdown("activity-title", head);
+    $("activity-prompt").hidden = head === text;
+    activityMarkdown("activity-request", text);
+    // Сбой показывается там же, где ход работы, — и окрашивается.
+    $("activity-now").classList.toggle("bad", !job.progress && !!job.error);
+    activityMarkdown("activity-now", job.progress || job.error || (job.status === "running" ? "Работа выполняется" : ""));
+    const metrics = [];
+    if (job.run_since) metrics.push("Запуск в " + activityTime(job.run_since));
+    if (job.min_minutes != null) metrics.push("Засчитано " + activityDuration(job.verified_s)
+      + " · минимум " + activityDuration(job.min_minutes * 60));
+    activityText("activity-metrics", metrics.join(" · "));
+    const plan = job.plan || [];
+    const signature = JSON.stringify(plan);
+    if (view.plan === signature) return;
+    view.plan = signature;
+    $("activity-plan").hidden = !plan.length;
+    if (!plan.length) return;
+    const done = plan.filter(item => item.status === "done").length;
+    activityText("activity-plan-label", "План · " + done + " из " + plan.length);
+    $("activity-plan-meter").max = plan.length;
+    $("activity-plan-meter").value = done;
+    $("activity-plan-items").replaceChildren(...plan.map(item => {
+      const prefix = item.status === "done" ? "✓ " : item.status === "in_progress" ? "В работе · " : "";
+      const row = document.createElement("li");
+      if (prefix) row.appendChild(jobElement("span", prefix, "plan-status"));
+      row.appendChild(mdElement("div", item.text));
+      row.dataset.status = item.status;
+      return row;
+    }));
+  }
+  function activityEntry(event){
+    const entry = jobElement(event.detail ? "details" : "div", "", "activity-event");
+    entry.dataset.tone = event.tone;
+    const head = event.detail ? document.createElement("summary") : entry;
+    const date = new Date(event.ts * 1000);
+    const time = jobElement("time", activityTime(event.ts));
+    time.dateTime = date.toISOString();
+    time.title = date.toLocaleString("ru-RU");
+    const label = document.createElement("span");
+    label.className = "activity-label";
+    setInlineMd(label, event.title);
+    head.append(time, label);
+    if (event.detail){
+      const lines = event.detail.split(/\r?\n/).filter(line => line.trim() && !/^\[(?:stderr|stdout)\]$/.test(line));
+      const failure = event.tone === "warning" && lines.find(line => /\b(?:FAIL(?:ED)?|ERROR|Traceback)\b/i.test(line));
+      const preview = failure || lines[0] || "";
+      const previewNode = document.createElement("span");
+      previewNode.className = "activity-preview";
+      setInlineMd(previewNode, preview.replace(/^<path>(.*)<\/path>$/, "$1").slice(0, 180));
+      head.append(previewNode);
+      entry.append(head, mdElement("div", event.detail, "activity-detail"));
+    }
+    return entry;
+  }
+  function atLatestActivity(){
+    const scroll = $("activity-scroll");
+    return scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 28;
+  }
+  function scrollToLatestActivity(){
+    const scroll = $("activity-scroll");
+    scroll.scrollTop = scroll.scrollHeight;
+    $("activity-latest").hidden = true;
+  }
+  async function refreshActivity(older = false){
+    const view = jobView;
+    if (!view || !api || view.busy || older && !view.older) return;
+    view.busy = true;
+    try {
+      const page = await api.job_activity(view.id, older ? null : view.last, older ? view.first : null);
+      if (jobView !== view) return;
+      updateActivityHeader(view, page.job);
+      const events = $("activity-events");
+      const scroll = $("activity-scroll");
+      const height = scroll.scrollHeight;
+      const follow = !view.loaded || atLatestActivity();
+      const nodes = page.events.map(activityEntry);
+      if (older){
+        events.prepend(...nodes);
+        view.first = page.first ?? view.first;
+        view.older = page.more;
+      } else {
+        events.append(...nodes);
+        view.first ??= page.first;
+        view.last = page.last ?? view.last;
+        if (!view.loaded) view.older = page.more;
+      }
+      $("activity-older").hidden = !view.older;
+      activityText("activity-notice", events.childElementCount ? "" : "В журнале пока нет событий.");
+      if (older) {
+        scroll.scrollTop += scroll.scrollHeight - height;
+        if (!view.older && document.activeElement === $("activity-older")) scroll.focus({preventScroll:true});
+      } else if (follow && nodes.length) scrollToLatestActivity();
+      $("activity-latest").hidden = atLatestActivity();
+      view.loaded = true;
+    } catch (error) {
+      if (jobView === view) activityText("activity-notice", "Не удалось обновить журнал. " + String(error));
+    } finally {
+      view.busy = false;
+    }
+  }
+  function openActivity(id){
+    jobView = {id, first:null, last:null, older:false, busy:false, loaded:false, plan:null};
+    $("jobs-overview").hidden = true;
+    $("job-inspector").hidden = false;
+    $("activity-events").replaceChildren();
+    for (const key of ["activity-title", "activity-now", "activity-request"]) activityMarkdown(key, "");
+    $("activity-now").classList.remove("bad");
+    $("activity-prompt").hidden = false;
+    activityText("activity-metrics", "");
+    activityText("activity-status", "Ход работы");
+    delete $("job-inspector").dataset.status;
+    activityText("activity-notice", "Загружаю журнал…");
+    $("activity-prompt").open = false;
+    // План — главное в журнале; в низком окне он свернут, чтобы журнал не выталкивался.
+    $("activity-plan").open = !matchMedia("(max-height: 680px)").matches;
+    $("activity-plan").hidden = $("activity-older").hidden = $("activity-latest").hidden = true;
+    $("activity-back").focus();
+    void refreshActivity();
+  }
+  function closeActivity(restoreFocus = false){
+    const view = jobView;
+    jobView = null;
+    $("job-inspector").hidden = true;
+    $("jobs-overview").hidden = false;
+    if (restoreFocus && view){
+      const card = [...jobsList.children].find(item => item.dataset.id === view.id);
+      (card?.querySelector('[data-job-control="activity"]') || $("job-prompt")).focus({preventScroll:true});
+      void refreshJobs();
+    }
+  }
+  $("activity-back").onclick = () => closeActivity(true);
+  $("activity-older").onclick = () => void refreshActivity(true);
+  $("activity-latest").onclick = () => {
+    scrollToLatestActivity();
+    $("activity-scroll").focus({preventScroll:true});
+  };
+  $("activity-scroll").addEventListener("scroll", () => {
+    $("activity-latest").hidden = atLatestActivity();
+  });
+  async function jobAction(action, id, text, ...limits){
+    if (!api){
+      setMdText($("jobs-message"), "Панель ещё подключается к Эре.");
+      return false;
+    }
+    if (jobsBusy) return false;
+    jobsBusy = true;
+    setMdText($("jobs-message"), "Выполняю…");
+    try {
+      const reply = await api.job_action(action, id, text, ...limits);
+      setMdText($("jobs-message"), reply.ok ? "Готово" : reply.error);
+      return reply.ok;
+    } catch (error) {
+      setMdText($("jobs-message"), String(error));
+      return false;
+    } finally {
+      jobsBusy = false;
+      void refreshJobs();
+    }
+  }
+  function editingJobAnswer(){
+    return jobsList.contains(document.activeElement) && document.activeElement.tagName === "INPUT";
+  }
+  $("job-filters").addEventListener("click", event => {
+    const button = event.target.closest("button[data-filter]");
+    if (!button) return;
+    jobsFilter = button.dataset.filter;
+    for (const item of $("job-filters").querySelectorAll("button")){
+      const active = item === button;
+      item.classList.toggle("active", active);
+      item.setAttribute("aria-pressed", String(active));
+    }
+    jobsSnapshot = "";
+    void refreshJobs();
+  });
+  function updateJobBadge(rows){
+    const count = rows.filter(job => ["queued", "running", "waiting_user"].includes(job.status)).length;
+    $("jobs-count").hidden = count === 0;
+    $("jobs-count").textContent = String(count);
+    $("btn-jobs").classList.toggle("q-running", rows.some(job => job.status === "running"));
+    $("btn-jobs").setAttribute("aria-label", count ? "Задачи, активных: " + count : "Задачи");
+  }
+  async function refreshJobBadge(){
+    if (!api || !jobsPanel.classList.contains("hidden") || document.hidden) return;
+    try { updateJobBadge(await api.list_jobs()); } catch (error) { /* статус панели не зависит от счётчика */ }
+  }
+  setInterval(() => void refreshJobBadge(), 15000);
+
+  $("jobs-search").oninput = () => { jobsSnapshot = ""; void refreshJobs(); };
+  function updateQueueControls(rows){
+    const select = $("dispatch-after");
+    const stamp = rows.map(j=>j.id).join(",");
+    if (select.dataset.rows !== stamp && document.activeElement !== select){
+      const chosen = select.value;
+      const previous = select.selectedOptions[0]?.text;
+      select.replaceChildren(new Option("Без зависимости",""));
+      for (const j of rows) select.add(new Option(j.prompt.split("\n")[0].slice(0,66),j.id));
+      if (chosen && !rows.some(j=>j.id===chosen)) select.add(new Option(previous || chosen,chosen));
+      select.value = chosen;
+      select.dataset.rows = stamp;
+    }
+    $("jobs-tools").hidden = !rows.length && !$("jobs-search").value;
+    const count = key => rows.filter(j=>j.status===key).length;
+    $("jobs-totals").textContent = [ ["running","В работе"],["queued","В очереди"],["waiting_user","Ждут ответа"] ]
+      .filter(([k])=>count(k)).map(([k,label])=>label+" "+count(k)).join("  ·  ");
+  }
+  function queueLabel(job){
+    if (job.queue) return job.queue.text;
+    const ms = job.started && job.finished ? Math.max(0, job.finished-job.started) : null;
+    return [job.kind==="render" ? "Монтаж" : "",job.limits,
+      job.created ? new Date(job.created*1000).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}) : "",
+      ms===null ? "" : (ms>60 ? Math.floor(ms/60)+" мин " : "")+Math.floor(ms%60)+" с"].filter(Boolean).join(" · ");
+  }
+  let queueUpdating=false;
+  async function queueState(value){
+    const pause=$("desk-pause");
+    if(!api || queueUpdating || !api.queue_pause)return;
+    queueUpdating=true;
+    try {
+      const state=await api.queue_pause(value??null);
+      pause.disabled=false;pause.dataset.paused=String(state.paused);
+      pause.textContent=state.paused?"Возобновить очередь":"Пауза очереди";
+      $("desk-queue-state").hidden=!state.paused;
+      $("desk-queue-state").textContent="Автозапуск из очереди на паузе. Уже запущенные задачи, ручной старт и восстановление смен работают отдельно.";
+    } catch(e){if(value!==undefined)$("jobs-message").textContent=String(e)}
+    finally {queueUpdating=false}
+  }
+  $("desk-pause").onclick=()=>queueState($("desk-pause").dataset.paused!=="true");
+  function needsOwner(j){
+    return j.status==="waiting_user" || j.decision==="revise" || !!j.queue?.blocked
+      || (j.decision!=="accepted" && ["incomplete","interrupted","failed"].includes(j.status));
+  }
+  async function refreshJobs(){
+    if (!api || jobsBusy || jobsRefreshing || jobView || jobsPanel.classList.contains("hidden")
+        || editingJobAnswer()) return;
+    jobsRefreshing = true;
+    try {
+      void queueState();
+      const rows = await api.list_jobs();
+      const activeStatuses = ["queued", "running", "waiting_user"];
+      updateJobBadge(rows);
+      updateQueueControls(rows);
+      const query = $("jobs-search").value.trim().toLocaleLowerCase();
+      const snapshot = JSON.stringify(rows) + jobsFilter + query;
+      if (jobsPanel.classList.contains("hidden") || jobView || jobsBusy || snapshot === jobsSnapshot
+          || editingJobAnswer()) return;
+      const active = document.activeElement;
+      const activeCard = jobsList.contains(active) ? active.closest("details") : null;
+      const previous = new Map([...jobsList.querySelectorAll(".job-card")].map(card => [card.dataset.id, card.open]));
+      const drafts = new Map([...jobsList.querySelectorAll("details form input")].map(
+        input => [input.closest("details").dataset.id, input.value]));
+      const visibleRows = rows.filter(job => !query || [job.id,job.prompt,job.progress,job.result,job.error,job.source,job.delivery?.review,...(job.delivery?.files||[])]
+        .join(" ").toLocaleLowerCase().includes(query)).filter(job => jobsFilter === "all"
+        || (jobsFilter==="attention" ? needsOwner(job) :
+            (jobsFilter === "active") === activeStatuses.includes(job.status)));
+      // Наверху — то, что ждёт человека или идёт; остальное держит порядок ядра.
+      const rank = { waiting_user: 0, running: 1, queued: 2 };
+      const ordered = visibleRows.map((job, index) => [job, index])
+        .sort((a, b) => (rank[a[0].status] ?? 3) - (rank[b[0].status] ?? 3)
+          || (a[0].queue?.order ?? -1) - (b[0].queue?.order ?? -1) || a[1] - b[1])
+        .map(pair => pair[0]);
+      const cards = ordered.map(job => {
+        const card = jobElement("details", "", "job-card");
+        card.dataset.id = job.id;
+        card.dataset.status = job.status;
+        card.open = (previous.get(job.id) ?? job.status === "running") || job.status === "waiting_user";
+        const summary = document.createElement("summary");
+        const title = document.createElement("span");
+        title.className = "job-title";
+        setInlineMd(title, job.prompt.split(/\r?\n/)[0].slice(0, 80));
+        summary.append(jobElement("span", JOB_STATUS_RU[job.status] || job.status, "job-state"), title);
+        // Чем кончилась задача, видно и в свёрнутой карточке; длинный итог лежит внутри.
+        const outcome = String(job.error || (job.status === "completed" ? job.result : "") || "").trim();
+        const line = outcome.split(/\r?\n/)[0];
+        const brief = line && line.length <= 110 && outcome === line ? line : "";
+        if (brief) summary.append(jobElement("span", brief, "job-brief" + (job.error ? " bad" : "")));
+        card.append(summary);
+        if (job.prompt.length > 80 || /\r?\n/.test(job.prompt)){
+          const description = document.createElement("details");
+          description.className = "job-description";
+          description.append(jobElement("summary", "Описание задачи"), mdElement("div", job.prompt));
+          card.append(description);
+        }
+        // Идентификатор нужен для команд PowerShell — он во всплывающей подсказке, не в списке.
+        const meta = jobElement("p", queueLabel(job), "job-meta");
+        meta.title = job.id;
+        card.append(meta);
+        if (job.progress) card.append(mdElement("div", job.progress, "job-progress"));
+        const buttons = jobElement("div", "", "job-buttons");
+        function button(label, action){
+          const b = jobElement("button", label, "job-button");
+          b.type = "button";
+          b.dataset.jobControl = action;
+          const live = ["queued", "running", "waiting_user"].includes(job.status);
+          b.classList.toggle("primary", action === "activity" && live);
+          b.classList.toggle("quiet", action === "folder" || action === "cancel");
+          b.classList.toggle("danger", action === "cancel");
+          b.onclick = () => action === "activity" ? openActivity(job.id) : jobAction(action, job.id, "");
+          buttons.append(b);
+        }
+        if (job.queue) {
+          button(job.queue.hold ? "В очередь" : "Отложить",job.queue.hold ? "release" : "hold");
+          button("Сменить приоритет","priority");
+          if (job.queue.delayed) button("Убрать таймер","due_now");
+          if (job.queue.approve) {
+            const review=jobElement("button","Приёмка предыдущей задачи","job-button");
+            review.type="button";review.onclick=()=>EraDesk.results(api,job.queue.approve,()=>{jobsSnapshot="";void refreshJobs()});
+            buttons.append(review);
+          }
+          if (job.queue.blocked) button("Снять зависимость","detach");
+        } else button("Ход работы", "activity");
+        if (job.kind !== "render" && !job.queue) {
+          const info = [job.source && "Из "+job.source, job.delivery?.review,
+            job.delivery && "Файлов в описи · "+job.delivery.count+(job.delivery.partial ? "+" : ""),
+            ({accepted:"Принято владельцем",revise:"На доработку"})[job.decision]].filter(Boolean);
+          if (info.length) card.append(jobElement("p",info.join(" · "),"job-meta"));
+          const results=jobElement("button","Результат и файлы","job-button");
+          results.type="button"; results.dataset.jobControl="results";
+          results.onclick=()=>EraDesk.results(api,job.id,()=>{jobsSnapshot="";void refreshJobs()});
+          buttons.append(results);
+        }
+        button("Открыть папку", "folder");
+        if (["queued", "running", "waiting_user"].includes(job.status)
+            || job.limits && job.status === "interrupted") button("Остановить", "cancel");
+        if (job.projectRun) card.append(jobElement("p","План · "+job.projectRun+" · повтор и приёмка во вкладке «Работа → Запуски»","job-meta"));
+        if (!job.projectRun && ["incomplete", "interrupted", "failed", "cancelled"].includes(job.status)) {
+          if (job.expired) button("Продолжить без срока", "resume_unlimited");
+          else button("Продолжить", "resume");
+        }
+        card.append(buttons);
+        if (job.plan?.length) {
+          const finished = job.plan.filter(step => step.status === "done").length;
+          const meter = jobElement("div", "", "job-plan");
+          const bar = document.createElement("progress");
+          bar.max = job.plan.length; bar.value = finished;
+          bar.setAttribute("aria-label", "Выполненные пункты плана");
+          meter.append(bar, jobElement("span", finished + " из " + job.plan.length));
+          card.append(meter);
+          const plan = document.createElement("ol");
+          for (const step of job.plan){
+            const item = document.createElement("li");
+            if (step.status === "done") item.appendChild(jobElement("span", "✓ ", "plan-status"));
+            else if (step.status === "in_progress")
+              item.appendChild(jobElement("span", "▸ ", "plan-status now"));
+            item.appendChild(mdElement("div", step.text));
+            plan.appendChild(item);
+          }
+          card.append(plan);
+        }
+        if (job.result && !brief) card.append(mdElement("div", job.result, "job-result"));
+        if (job.error && !brief) card.append(mdElement("div", job.error, "job-error"));
+        if (job.status === "waiting_user" && !job.expired) {
+          const form = document.createElement("form");
+          const input = document.createElement("input");
+          input.placeholder = "Ответ агенту";
+          input.setAttribute("aria-label", "Ответ агенту");
+          input.required = true;
+          input.value = drafts.get(job.id) || "";
+          const submit = jobElement("button", "Ответить", "job-button");
+          submit.type = "submit";
+          submit.dataset.jobControl = "answer";
+          form.append(input, submit);
+          form.onsubmit = async event => {
+            event.preventDefault();
+            if (input.value.trim() && await jobAction("answer", job.id, input.value.trim())) {
+              input.value = "";
+              if (form.contains(document.activeElement)) summary.focus();
+              void refreshJobs();
+            }
+          };
+          card.append(form);
+        }
+        return card;
+      });
+      const emptyText = query ? "Совпадений нет." : jobsFilter === "active" ? "Активных задач нет."
+        : jobsFilter === "attention" ? "Нет задач, требующих внимания." : jobsFilter === "history" ? "История задач пока пуста." : "Задач пока нет.";
+      jobsList.replaceChildren(...(cards.length ? cards : [jobElement("p", emptyText, "job-empty")]));
+      jobsSnapshot = snapshot;
+      if (activeCard){
+        const card = cards.find(item => item.dataset.id === activeCard.dataset.id);
+        const role = active.dataset.jobControl;
+        const control = role && card?.querySelector(`[data-job-control="${role}"]`);
+        (control || card?.querySelector("summary") || $("job-prompt")).focus({preventScroll:true});
+      }
+    } catch (error) {
+      setMdText($("jobs-message"), String(error));
+    } finally {
+      jobsRefreshing = false;
+    }
+  }
+  function closeJobs(restoreFocus = false){
+    jobsPanel.classList.add("hidden");
+    closeActivity();
+    if (!$("job-prompt").value.trim()) $("job-create-disclosure").open = false;
+    $("btn-jobs").setAttribute("aria-expanded", "false");
+    clearInterval(jobsPoll);
+    syncOverlayFocus();
+    if (restoreFocus) $("btn-jobs").focus();
+  }
+  function openJobs(focusCreate = false){
+    closeSettings(); closeWork();
+    jobsPanel.classList.remove("hidden");
+    $("btn-jobs").setAttribute("aria-expanded", "true");
+    syncOverlayFocus();
+    if (focusCreate){
+      $("job-create-disclosure").open = true;
+      $("job-prompt").focus();
+    } else $("job-create-disclosure").querySelector("summary").focus();
+    void refreshJobs();
+    jobsPoll = setInterval(() => jobView ? refreshActivity() : refreshJobs(), 1200);
+  }
+  $("btn-jobs").onclick = () => jobsPanel.classList.contains("hidden") ? openJobs() : closeJobs(true);
+  $("btn-jobs-close").onclick = () => closeJobs(true);
+  function showShiftOptions(){
+    const enabled = $("job-shift").checked;
+    $("job-shift-options").hidden = !enabled;
+    $("job-min").disabled = $("job-max").disabled = !enabled;
+    const scheduled = $("job-queue").checked;
+    $("dispatch-options").hidden = !scheduled;
+    $("dispatch-time").disabled = !scheduled;
+    $("job-create").querySelector('button[type="submit"]').textContent = scheduled
+      ? "Добавить в очередь" : enabled ? "Запустить смену" : "Запустить задачу";
+  }
+  $("job-queue").onchange = showShiftOptions;
+  $("job-shift").onchange = showShiftOptions;
+  showShiftOptions();
+  $("job-create").addEventListener("keydown", event => {
+    if (event.key !== "Enter" || !event.ctrlKey || event.isComposing || event.repeat) return;
+    event.preventDefault();
+    event.currentTarget.requestSubmit();
+  });
+  $("desk-backup").onclick=()=>EraDesk.backups(api);
+  $("desk-templates").onclick=()=>EraDesk.templates(api,$("job-prompt"));
+  $("job-create").onsubmit = async event => {
+    event.preventDefault();
+    const input = $("job-prompt");
+    const text = input.value.trim();
+    if (!text) return;
+    const schedule = $("job-queue").checked;
+    const due = $("dispatch-time").value;
+    const ok = schedule
+      ? await jobAction($("job-shift").checked ? "enqueue_shift" : "enqueue", "", text,
+          $("job-min").value,$("job-max").value, {
+            approval:$("dispatch-approval").checked,priority:Number($("dispatch-priority").value),after:$("dispatch-after").value,
+            due:due ? new Date(due).getTime()/1000 : 0})
+      : $("job-shift").checked
+      ? await jobAction("shift_hours", "", text, $("job-min").value, $("job-max").value)
+      : await jobAction("start", "", text);
+    if (ok && input.value.trim() === text){
+      input.value = "";
+      $("dispatch-after").value = "";
+      $("dispatch-approval").checked=false;
+      $("dispatch-time").value = "";
+      $("job-create-disclosure").open = false;
+      $("job-create-disclosure").querySelector("summary").focus();
+    }
+  };
+  const SET_KEYS = [["set-mic", "mic"], ["set-wake", "wake"], ["set-owner", "owner"],
+                    ["set-bargein", "bargein"], ["set-stream", "stream"], ["set-speak", "speak"]];
+  for (const [id, key] of SET_KEYS)
+    $(id).addEventListener("change", async e => {
+      const input = e.target, enabled = input.checked;
+      input.disabled = true;
+      try {
+        if (!api) throw new Error("Нет связи с Эрой");
+        const result = await api.set_setting(key, enabled);
+        if (result !== "ок") throw new Error(result);
+        if (key === "wake") { wakeOn = enabled; updateWelcome(); }
+      } catch (error) {
+        input.checked = !enabled;
+        showHint(error.message || String(error));
+      } finally { input.disabled = false; }
+    });
+  voicePick.addEventListener("change", async () => {
+    const id = voicePick.value;
+    if (!id || voicePick.disabled) return;
+    const hadFocus = document.activeElement === voicePick;
+    voicePick.disabled = true;
+    try {
+      if (!api) throw new Error("Нет связи с Эрой");
+      const result = await api.set_setting("voice_profile", id);
+      if (result !== "ок") throw new Error(result);
+      if (!savedVoice) voicePick.options[0].remove();
+      showVoice(id);
+    } catch (error) {
+      showVoice(savedVoice);
+      showHint(error.message || String(error));
+    } finally {
+      ++voiceVersion;
+      voicePick.disabled = false;
+      if (hadFocus && document.activeElement === document.body) voicePick.focus({preventScroll:true});
+    }
+  });
+  $("set-speed").addEventListener("input", e => {
+    $("speed-val").textContent = fmtSpeed(e.target.value);
+  });
+  $("set-speed").addEventListener("change", e =>
+    api && api.set_setting("speed", parseFloat(e.target.value)));
+  document.querySelectorAll(".preset").forEach(button => button.addEventListener("click", () =>
+    setTheme(button.dataset.preset)));
+  for (const key of COLOR_KEYS){
+    $("color-" + key).addEventListener("input", event => {
+      applyAppearance({preset:"custom", colors:{...appearance.colors, [key]:event.target.value}});
+    });
+  }
+  $("open-mobile").onclick = async () => {
+    try {
+      const result = await api.open_mobile();
+      if (result !== "ок") showHint(result);
+    } catch { showHint("Открой start_mobile.bat в папке Эры"); }
+  };
+  $("set-clear-dialog").addEventListener("click", async () => {
+    if (!api || !window.confirm("Очистить историю диалога? Сохранённые факты останутся.")) return;
+    const button = $("set-clear-dialog");
+    button.disabled = true;
+    try {
+      const result = await api.set_setting("clear_dialog", true);
+      if (result !== "ок") throw new Error(result);
+      closeSettings();
+      showHint("Диалог очищен");
+    } catch (e) { showHint("Не удалось очистить диалог: " + e); }
+    finally { button.disabled = false; }
+  });
+
+  function clearDialog(){
+    $("feed").replaceChildren(welcomeTemplate.cloneNode(true));
+    $("feed").classList.remove("has-content");
+    updateWelcome();
+    window.eraMotion?.layout();
+    $("inp").value = "";
+    sizeInput();
+    dayShown = false;
+    mdBubble = null;
+    attachChips = [];
+    renderChips();
+    stickBottom = true;
+    updateFeedLatest();
+  }
+
+  function addPic(p){
+    const feed = $("feed");
+    ensureDay();
+    const d = document.createElement("div");
+    d.className = "pic"; d.title = "Открыть просмотр";
+    const open = document.createElement("button");
+    open.className = "pic-open";
+    open.type = "button";
+    open.setAttribute("aria-label", "Открыть изображение " + (p.caption || ""));
+    const im = document.createElement("img");
+    im.src = "data:image/jpeg;base64," + p.b64;
+    im.draggable = false;
+    open.appendChild(im);
+    open.onclick = () => openLightbox(p);
+    d.appendChild(open);
+    if (p.caption){
+      d.appendChild(mdElement("div", p.caption, "cap"));
+    }
+    d.title = (p.caption || "Открыть просмотр") + " · " + hhmm();
+    feed.appendChild(d);
+    while (feed.children.length > 200) feed.removeChild(feed.firstChild);
+    scrollFeed();
+  }
+
+  // ── лайтбокс картинки: зум в панели + действия ──
+  let lbPath = null, lbReturnFocus = null;
+  function openLightbox(p){
+    lbPath = p.path;
+    lbReturnFocus = document.activeElement;
+    let lb = document.getElementById("lightbox");
+    if (!lb){
+      lb = document.createElement("div");
+      lb.id = "lightbox";
+      lb.setAttribute("role", "dialog");
+      lb.setAttribute("aria-modal", "true");
+      lb.setAttribute("aria-label", "Просмотр изображения");
+      lb.innerHTML = '<div class="lb-imgwrap"><img draggable="false"></div>'
+        + '<div class="lb-cap"></div>'
+        + '<div class="lb-btns">'
+        + '<button id="lb-open" title="Открыть оригинал">Оригинал</button>'
+        + '<button id="lb-folder" title="Открыть папку">Папка</button>'
+        + '<button id="lb-copy" title="Скопировать путь">Путь</button>'
+        + '<button id="lb-close" title="Закрыть (Esc)" aria-label="Закрыть">' + renderIcon("close") + '</button>'
+        + '</div>';
+      lb.addEventListener("click", e => {
+        if (e.target === lb) closeLightbox();  // клик мимо картинки
+      });
+      lb.addEventListener("click", mdClick);
+      lb.addEventListener("keydown", e => {
+        if (e.key !== "Tab") return;
+        const controls = [...lb.querySelectorAll("button")];
+        const at = controls.indexOf(document.activeElement);
+        if (e.shiftKey && at === 0) { e.preventDefault(); controls.at(-1).focus(); }
+        else if (!e.shiftKey && at === controls.length - 1) { e.preventDefault(); controls[0].focus(); }
+      });
+      document.body.appendChild(lb);
+      $("lb-open").onclick = () => api && api.open_image(lbPath);
+      $("lb-folder").onclick = () => api && api.open_parent(lbPath);
+      $("lb-copy").onclick = () =>
+        copyText(lbPath || "", $("lb-copy"), "✓ Скопировано", "Путь");
+      $("lb-close").onclick = closeLightbox;
+    }
+    lb.querySelector("img").src = "data:image/jpeg;base64," + p.b64;
+    setMdText(lb.querySelector(".lb-cap"), p.caption || "");
+    lb.classList.add("show");
+    $("app").inert = true;
+    $("lb-close").focus();
+  }
+  function closeLightbox(){
+    const lb = document.getElementById("lightbox");
+    if (lb) lb.classList.remove("show");
+    $("app").inert = false;
+    if (lbReturnFocus?.isConnected) lbReturnFocus.focus();
+    lbReturnFocus = null;
+    lbPath = null;
+  }
+
+  function setCollapsed(c){
+    collapsed = c;
+    if (c){
+      const active = document.activeElement;
+      const losingFocus = [jobsPanel, workPanel, $("settings"), $("composer")].some(panel => panel.contains(active));
+      closeJobs();
+      closeWork();
+      closeSettings();
+      if (losingFocus) $("btn-min").focus();
+    }
+    document.body.classList.toggle("collapsed", c);
+    window.eraMotion?.layout();
+    // иконка сворачивания — всегда SVG в едином стиле, не текстовые +/–
+    $("btn-min").innerHTML = c
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg>';
+    if (!c) scrollFeed(true);
+  }
+
+  // единая точка приёма событий из Python
+  window.eraEvent = p => {
+    if (p.type === "state") setState(p.state, p.text);
+    else if (p.type === "log") addMsg(p.kind, p.text, p.icon, p.detail, p.atts, p.cid);
+    else if (p.type === "tool-done") markToolDone(p.cid, p.status, p.dur);
+    else if (p.type === "tools-finish") finishAllTools();
+    else if (p.type === "level") setLevel(p.v);
+    else if (p.type === "burst") burst();
+    else if (p.type === "img") addPic(p);
+    else if (p.type === "link") addLnk(p);
+    else if (p.type === "hint") showHint(p.text);
+    else if (p.type === "mic") setMic(!!p.enabled);
+    else if (p.type === "focus-input") $("inp").focus();
+    else if (p.type === "collapse") setCollapsed(p.collapsed);
+    else if (p.type === "md-begin") mdBegin();
+    else if (p.type === "md-append") mdAppend(p.text);
+    else if (p.type === "md-end") mdEnd();
+    else if (p.type === "speed") setSpeed(p.rate);
+    else if (p.type === "note") addNote(p.text);
+    else if (p.type === "theme") setTheme(p.name);
+    else if (p.type === "attach") addAttach(p.paths);
+    else if (p.type === "clear-dialog") clearDialog();
+    else if (p.type === "work") onWorkEvent(p);
+    else if (p.type === "preview") addPreview(p);
+  };
+
+  // перетаскивание файлов: браузерное «открыть файл» гасим — пути придут
+  // из Python через событие attach (win.dom.body drop-обработчик)
+  window.addEventListener("dragover", e => e.preventDefault());
+  window.addEventListener("drop", e => e.preventDefault());
+
+  // ── растягивание окна за уголок ──
+  // Уголок в левом верхнем углу, правый низ закреплён: тянем влево-вверх.
+  // Размер считаем от ТЕКУЩЕГО размера окна плюс дельта курсора от старта:
+  // окно двигается под курсором во время перетаскивания, clientX сам по себе
+  // плывёт, а применение размера асинхронное — свежие clientWidth/Height гасят
+  // этот сдвиг, и размер следует за курсором без дрожи и самоускорения.
+  (() => {
+    const grip = $("grip"), app = $("app");
+    let drag = null;
+    grip.addEventListener("pointerdown", e => {
+      if (!api) return;
+      drag = { x: e.clientX, y: e.clientY };
+      grip.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    grip.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const w = Math.max(360, Math.min(1600, app.clientWidth + (drag.x - e.clientX)));
+      const h = Math.max(300, Math.min(1400, app.clientHeight + (drag.y - e.clientY)));
+      api.resize_window(w, h);
+    });
+    // размер в конфиг пишем один раз — на отпускание кнопки, а не каждым движением
+    grip.addEventListener("pointerup", () => {
+      if (drag && api) api.save_window_size();
+      drag = null;
+    });
+    grip.addEventListener("pointercancel", () => {
+      if (drag && api) api.save_window_size();
+      drag = null;
+    });
+  })();
+
+  // До загрузки настроек показываем последнее оформление без записи в конфиг.
+  try {
+    applyStyle(localStorage.getItem("era-window-style") || "era");
+    const saved = JSON.parse(localStorage.getItem("era-appearance"));
+    if (validAppearance(saved)) applyAppearance(saved, false);
+    else setTheme(localStorage.getItem("era-theme"), false);
+  } catch (e) { applyStyle("era"); }
+
+  // ── вложения: чипы композера, 📎, drag&drop ──
+  function fileIco(p){
+    const e = (p.split(".").pop() || "").toLowerCase();
+    if (["docx","doc","pdf","txt","md","csv","xlsx","xls","rtf","odt"].includes(e)) return "file";
+    if (["png","jpg","jpeg","gif","webp","bmp"].includes(e)) return "image";
+    if (["py","js","html","htm","css","bat","ps1","json","cjs"].includes(e)) return "code";
+    return "link";
+  }
+  let attachChips = [];
+  function renderChips(){
+    const box = $("atchips");
+    $("era-file-count").textContent = String(attachChips.length);
+    box.innerHTML = "";
+    box.classList.toggle("hidden", attachChips.length === 0);
+    attachChips.forEach((p, i) => {
+      const ch = document.createElement("span");
+      ch.className = "atchip"; ch.title = p;
+      const ic = document.createElement("span");
+      ic.className = "a-ico"; ic.innerHTML = renderIcon(fileIco(p));
+      const nm = document.createElement("span");
+      nm.className = "a-name"; nm.textContent = p.split(/[\\/]/).pop();
+      const x = document.createElement("button");
+      x.className = "a-x"; x.textContent = "×";
+      x.type = "button";
+      x.title = "Убрать";
+      x.setAttribute("aria-label", "Убрать вложение " + nm.textContent);
+      x.onclick = e => {
+        e.stopPropagation();
+        attachChips.splice(i, 1);
+        if (api?.remove_attachment) api.remove_attachment(p);
+        renderChips();
+      };
+      ch.append(ic, nm, x);
+      box.appendChild(ch);
+    });
+  }
+  function addAttach(paths){
+    for (const p of paths || []){
+      const f = String(p).trim();
+      if (f && !attachChips.includes(f)) attachChips.push(f);
+    }
+    renderChips();
+  }
+
+  let sending = false;
+  const welcomeTemplate = $("welcome").cloneNode(true);
+  // eraMotion переносит один и тот же canvas между приветствием, ответом и волной.
+  welcomeTemplate.querySelector("#q-hero").replaceChildren();
+  function sizeInput(){
+    const input = $("inp");
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 180) + "px";
+  }
+  $("inp").addEventListener("input", () => { sizeInput(); updateSendMode(); });
+  sizeInput();
+  async function send(){
+    const v = $("inp").value.trim();
+    if (!v || !api || sending) return;
+    const chips = attachChips.slice();
+    sending = true;
+    $("btn-send").disabled = true;
+    $("composer").setAttribute("aria-busy", "true");
+    try {
+      await api.send_text(v, JSON.stringify(chips));
+      if ($("inp").value.trim() === v) { $("inp").value = ""; sizeInput(); }
+      attachChips = attachChips.filter(path => !chips.includes(path));
+      renderChips();
+    } catch (error) {
+      addMsg("err", "Не удалось передать сообщение. " + String(error));
+    } finally {
+      sending = false;
+      $("btn-send").disabled = false;
+      $("composer").removeAttribute("aria-busy");
+      updateSendMode();
+    }
+  }
+
+  window.addEventListener("pywebviewready", () => {
+    clearTimeout(bridgeFail);
+    api = window.pywebview.api;
+    api.ui_ready();
+    api.get_profile?.().then(showProfile).catch(() => {});
+    window.eraMotion?.connect(api);
+    api.get_style?.().then(name => {
+      if (!styleChanged) applyStyle(name);
+    }).catch(() => {});
+    api.get_appearance().then(saved => {
+      if (validAppearance(saved)) {
+        applyAppearance(saved, false);
+        try { localStorage.setItem("era-appearance", JSON.stringify(appearance)); } catch (e) {}
+      } else api.get_theme().then(t => setTheme(t, false)).catch(() => {});
+    }).catch(() => {});
+    void refreshJobBadge();
+    void refreshWork();
+    // Подсказке начального экрана нужны микрофон и триггер до открытия настроек.
+    const initialVersion = backendVersion, initialVoice = voiceVersion;
+    api.get_settings?.().then(s => {
+      if (initialVoice === voiceVersion && !voicePick.disabled) fillVoice(s);
+      wakeOn = !!s.wake;
+      setMic(!!s.mic);
+      if (initialVersion === backendVersion) fillBackend(s);
+    }).catch(() => { $("era-model").firstElementChild.textContent = "Модель недоступна"; });
+  });
+  // мост не поднялся — говорим об этом честно, а не «загрузка…» навсегда
+  const bridgeFail = setTimeout(() => {
+    if (api) return;
+    $("state").textContent = "нет связи с Эрой";
+    addMsg("err", "Панель не связалась с ядром Эры (мост pywebview не поднялся). "
+        + "Перезапусти приложение — текстовый ввод сейчас недоступен.");
+  }, 10000);
+  $("btn-attach").onclick = () => api && api.pick_file();
+  $("btn-pause").onclick = () => api && api.stop_speech();
+  $("btn-send").onclick = () => $("btn-send").classList.contains("stop") ? api && api.tap() : void send();
+  $("inp").addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.repeat) return;
+    e.preventDefault();
+    void send();
+  });
+  document.addEventListener("visibilitychange", () =>
+    document.body.classList.toggle("page-hidden", document.hidden));
+  $("btn-mic").onclick = () => api && api.toggle_listen();
+  $("btn-max").onclick = () => api && api.toggle_expand();
+  $("btn-min").onclick = () => api && api.toggle_collapse();
+  $("btn-x").onclick = () => api && api.quit_app();
+  $("indicator").onclick = () => api && api.tap();
+  $("hdr").addEventListener("dblclick", () => api && api.toggle_collapse());
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !e.isComposing && !e.repeat){
+      // Во время загрузки фокус может уйти на body, когда обе кнопки отключены.
+      if (document.querySelector("dialog[open]")) return;
+      const lb = document.getElementById("lightbox");
+      if (lb && lb.classList.contains("show")) closeLightbox();
+      else if (jobView) closeActivity(true);
+      else if (!jobsPanel.classList.contains("hidden")) closeJobs(true);
+      else if (!workPanel.classList.contains("hidden")) closeWork(true);
+      else if (!$("settings").classList.contains("hidden")) closeSettings(true);
+      else if (e.target === $("inp")) $("inp").blur();  // Esc в поле ввода окно не сворачивает
+      else if (!collapsed && api) api.toggle_collapse();
+      e.preventDefault();
+    }
+  });
+</script>
+</body>
+</html>

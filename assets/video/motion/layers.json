@@ -1,0 +1,14 @@
+{
+  "title": "Сборка многослойной конструкции",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "layers",
+      "camera": "profile",
+      "anchor": "соединяются",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "Отдельные слои соединяются в единый пакет."
+}

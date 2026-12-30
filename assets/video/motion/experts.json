@@ -1,0 +1,14 @@
+{
+  "title": "Выбор экспертов MoE",
+  "scene": {
+    "graphic": {
+      "kind": "cinema",
+      "world": "experts",
+      "camera": "wide",
+      "anchor": "выбирает",
+      "cut": 0
+    },
+    "lock": true
+  },
+  "example": "Маршрутизатор выбирает экспертов для каждого токена."
+}

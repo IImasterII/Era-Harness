@@ -1,0 +1,11 @@
+{
+  "title": "Дедлайн и растущая стопка документов",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "deadline",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

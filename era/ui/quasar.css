@@ -1,0 +1,148 @@
+/* Quasar — the same mark at three scales, from the title bar to the empty chat. */
+body {
+  --q-ink:var(--ui-accent,#2f476a);
+  --q-blue:color-mix(in srgb,var(--q-ink) 35%,#427eff);
+  --q-sky:color-mix(in srgb,var(--q-ink) 15%,#42d9ff);
+  --q-violet:color-mix(in srgb,var(--q-ink) 22%,#9975ff);
+  --q-soft:color-mix(in srgb,var(--q-blue) 8%,var(--surface));
+  --q-line:color-mix(in srgb,var(--q-blue) 18%,var(--surface));
+  --q-muted:color-mix(in srgb,var(--fg) 70%,var(--surface));
+}
+#hdr #indicator {width:34px;height:34px}
+#hdr #indicator:hover {background:var(--q-soft)}
+#name {letter-spacing:.065em;font-weight:750}
+#state {color:var(--q-muted)}
+#app.st-thinking #state,#app.st-speaking #state {color:var(--q-blue)}
+#hdr #indicator {position:relative}
+#indicator .era-mark {transition:opacity .22s,transform .18s,filter .2s}
+#indicator.st-paused .era-mark {opacity:.65;filter:saturate(.7)}
+#indicator:is(.st-loading,.st-thinking) .era-mark {animation:q-breathe 2.6s ease-in-out infinite}
+#indicator.st-listening .era-mark {transform:scale(calc(.92 + .18 * var(--lvl,0)))}
+#indicator.st-speaking .era-mark {animation:q-breathe 1.2s ease-in-out infinite}
+#indicator.burst::after {
+  content:"";position:absolute;inset:2px;border-radius:50%;border:1px solid var(--ui-accent);
+  animation:q-halo .62s cubic-bezier(.15,.55,.3,1) both;pointer-events:none;
+}
+@keyframes q-turn {to{transform:rotate(360deg)}}
+@keyframes q-breathe {
+  0%,100% {transform:translateY(0) rotate(-3deg)}
+  50% {transform:translateY(-1px) rotate(5deg);filter:drop-shadow(0 0 4px #ffb26266)}
+}
+@keyframes q-halo {from{transform:scale(.5);opacity:.85}to{transform:scale(1.55);opacity:0}}
+
+#feed:not(.has-content){scrollbar-gutter:auto}
+#welcome {min-height:min-content;padding:0 0 5vh}
+#welcome h1 {font-size:clamp(24px,5.6vw,32px);font-weight:650;letter-spacing:-.04em}
+#welcome p {color:var(--q-muted);max-width:34ch;line-height:1.5}
+#q-hero,#q-work,#q-voice {position:relative;flex:none;user-select:none;isolation:isolate}
+#q-hero {width:min(100%,520px);height:clamp(132px,31vh,290px);margin-bottom:6px;touch-action:pan-y}
+.q-canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.welcome-actions button {border-radius:11px;height:39px;border-color:var(--q-line)}
+.welcome-actions #welcome-focus,#btn-send {
+  background-image:linear-gradient(125deg,#ffffff14,transparent 58%,#739aff33) !important;
+  box-shadow:0 4px 14px color-mix(in srgb,var(--q-ink) 16%,transparent);
+}
+.welcome-actions button,#btn-send,#btn-attach,#workspace-nav button,#inp {
+  transition:transform .2s ease,background-color .22s,border-color .22s,box-shadow .22s;
+}
+.welcome-actions button:hover,#btn-attach:hover {background:var(--q-soft);transform:translateY(-1px)}
+.welcome-actions #welcome-focus:hover,#btn-send:not(:disabled):hover {
+  transform:translateY(-1px);filter:brightness(1.13);
+  box-shadow:0 5px 16px color-mix(in srgb,var(--q-blue) 22%,transparent);
+}
+#btn-send svg {transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#btn-send:hover svg {transform:translateX(2px)}
+#composer button:active,.welcome-actions button:active {transform:scale(.94)}
+#inp:focus {border-color:color-mix(in srgb,var(--q-blue) 60%,var(--surface));box-shadow:0 0 0 3px var(--q-soft)}
+#workspace-nav .nav-item.active {background:var(--q-soft);color:var(--fg)}
+#workspace-nav .nav-item.active::after {
+  display:block;bottom:0;left:25%;right:25%;height:2px;
+  background:linear-gradient(90deg,var(--q-sky),var(--q-blue),var(--q-violet));
+  animation:q-open .3s ease-out;
+}
+@keyframes q-open {from{transform:scaleX(.2);opacity:0}}
+
+/* The visual occupies the pending answer, never covers conversation text. */
+#feed .msg.user {background:var(--q-soft);font-size:13.5px}
+#feed .msg.era.pending {width:100%;max-width:100%;padding:0 0 12px;flex-shrink:0}
+#feed .msg.era.pending::after {display:none}
+.response-pending {display:flex;flex-direction:column;justify-content:center;gap:0;white-space:normal}
+#q-work {width:min(100%,610px);height:clamp(94px,21vh,184px)}
+.q-caption {font:500 12.5px/1.6 "Segoe UI",sans-serif;color:var(--q-muted)}
+.q-caption::after {
+  content:"";display:inline-block;width:15px;height:3px;margin:0 -17px 1px 5px;
+  background:radial-gradient(circle at 1.5px center,var(--q-blue) 1.15px,transparent 1.5px) 0 center/6px 3px;
+  animation:q-dots 1.65s steps(3,end) infinite;
+}
+@keyframes q-dots {from{clip-path:inset(0 100% 0 0)} to{clip-path:inset(0 -20% 0 0)}}
+#feed .msg .mdspd {top:auto;bottom:5px;right:4px;color:var(--q-muted)}
+#feed .msg:not(.streaming) .mdspd {display:none}
+#feed .pending .mdspd {bottom:15px}
+#feed .msg.era.streaming:not(.pending) .md:not(:empty)::after {
+  width:5px;height:12px;border-radius:3px;background:var(--q-blue);margin-bottom:-1px;
+}
+#q-voice {display:none;height:36px;margin:-7px auto 2px;width:min(100%,465px)}
+@media(min-height:480px) {
+  #feed.has-content:not(:has(.pending)) ~ #composer #q-voice {display:block}
+}
+#feed .tool {border-radius:12px;border:1px solid var(--q-line);background:var(--surface);
+  flex:none;padding:11px 13px;transition:background .38s,border-color .38s}
+#feed .tool .ico {color:var(--q-blue)}
+#feed .tool .arg {color:var(--q-muted)}
+#feed .tool:not(.done) {background:linear-gradient(105deg,var(--q-soft),var(--surface))}
+#feed .tool:not(.done)::before {
+  top:auto;bottom:0;width:44%;border-radius:10px;
+  background:linear-gradient(90deg,transparent,var(--q-sky),var(--q-blue),var(--q-violet),transparent);
+  animation:q-scan 2.5s cubic-bezier(.45,.1,.55,.9) infinite alternate;
+}
+@keyframes q-scan {0%{transform:translateX(-35%)}100%{transform:translateX(162%)}}
+#feed .tool .st.run {animation:none;color:var(--q-blue)}
+#feed .tool .st.run::before {
+  content:"";display:inline-block;width:9px;height:9px;border-radius:50%;
+  margin:0 6px -2px 0;border:1.5px solid var(--q-line);border-top-color:var(--q-blue);
+  border-right-color:var(--q-violet);animation:q-turn 1.25s linear infinite;
+}
+#feed .tool.done {border-color:var(--hairline)}
+#feed .tool.done.ok .st {color:#177567;animation:q-check .38s cubic-bezier(.2,1.8,.4,1)}
+#feed .tool.done.err .st {color:var(--red)}
+@keyframes q-check {from{opacity:0;transform:scale(.7)}}
+#btn-jobs.q-running #jobs-count,.job-card[data-status="running"] .job-state {
+  background:var(--q-soft);color:var(--q-blue)}
+#btn-jobs.q-running #jobs-count {animation:q-live 2.2s ease-out infinite}
+@keyframes q-live {0%{box-shadow:0 0 0 0 var(--q-line)}80%,100%{box-shadow:0 0 0 5px transparent}}
+#jobs-list .job-card[data-status="running"],#job-inspector[data-status="running"] .activity-current {
+  border-color:var(--q-line);background:linear-gradient(120deg,var(--q-soft),var(--surface) 72%);
+}
+#job-inspector[data-status="running"] #activity-status::before {
+  content:"";display:inline-block;width:23px;height:12px;margin:0 6px -2px 0;
+  background:repeating-linear-gradient(90deg,var(--q-blue) 0 2px,transparent 2px 5px);
+  clip-path:polygon(0 25%,20% 40%,40% 0,60% 20%,80% 6%,100% 45%,100% 60%,80% 90%,60% 80%,40% 100%,20% 60%,0 75%);
+  animation:q-talk 1s ease-in-out infinite alternate;
+}
+@media(max-height:560px) {
+  #q-hero {height:112px;margin:0}
+  #welcome {padding:0}
+  #welcome p {display:none}
+  #welcome h1 {font-size:22px;margin:0}
+  #feed:not(.has-content) {padding:8px}
+}
+@media(max-height:420px) {
+  #q-hero {height:clamp(43px,calc(100vh - 286px),95px)}
+  #q-work {height:65px}
+  .welcome-actions {margin-top:7px}
+}
+@media(max-width:420px) {
+  #hdr {gap:3px;padding-left:9px}
+  #hdr #indicator {width:30px}
+  #hdr #name {font-size:14px}
+  #hdr #state {max-width:85px}
+  .welcome-actions button {font-size:11.5px;padding:0 10px}
+}
+body.q-still *,body.q-still *::before,body.q-still *::after {
+  animation:none !important;transition:none !important;
+}
+body.q-still #indicator .era-mark {transform:none}
+body.q-still #indicator::after,body.q-still #q-voice {display:none !important}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none !important;transition:none !important}
+}

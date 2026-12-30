@@ -1,0 +1,149 @@
+/* Общие значки, состояния и переходы между разделами. */
+body {
+  --arrival: cubic-bezier(.2,.75,.2,1);
+  --feedback: cubic-bezier(.25,.8,.35,1);
+}
+[data-icon] { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+[data-icon] svg { width: 18px; height: 18px; }
+[data-icon] svg, .wm-ico svg, .wc-ico svg, .mb-ico svg, .ico svg, .st svg {
+  display: block; pointer-events: none;
+}
+.s-head button { border-radius: 50%; }
+.s-head button:hover { color: var(--fg); background: var(--neutral-soft); }
+#activity-back, #activity-latest, #feed-latest { gap: 6px; }
+#activity-back [data-icon] svg, #activity-latest [data-icon] svg, #feed-latest [data-icon] svg {
+  width: 15px; height: 15px;
+}
+body #app:hover #grip { opacity: .18; }
+body #grip::before { border-color: var(--dim); }
+#era-search, #era-list button { color: var(--q-muted); }
+body[data-style="era"] #era-list button:is(:hover, :focus-visible, [aria-current]) svg,
+body[data-style="era"] #workspace-nav :is(.nav-item, #era-search):is(:hover, :focus-visible) svg,
+body[data-style="era"] #era-starters button:is(:hover, :focus-visible) svg { color: var(--ui-accent); }
+
+@media (max-width: 490px) {
+  body[data-style="era"] #workspace-nav {
+    padding: 3px 7px;
+    .nav-item { flex: 1; flex-direction: column; height: 40px; gap: 3px; padding: 0 2px; font-size: 12px; }
+    [data-icon] { display: inline-flex; }
+    [data-icon] svg { width: 15px; height: 15px; }
+    #jobs-count, .nav-dot { position: absolute; top: 4px; left: calc(50% + 13px); }
+    #jobs-count { font: 600 10px/1.1 var(--font); border-radius: var(--r-pill); }
+  }
+}
+
+.wc-ico, .wm-ico {
+  width: 34px; height: 34px; border-radius: 11px; color: var(--q-blue);
+  border: 1px solid color-mix(in srgb, var(--q-blue) 12%, transparent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--q-blue) 15%, var(--surface)), var(--q-soft));
+}
+.wc-ico svg, .wm-ico svg { width: 19px; height: 19px; }
+.work-mode:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--q-blue) 36%, var(--surface)); }
+.work-mode:is(:hover, :focus-within, [data-active="true"]) .wm-ico, .wc-ico {
+  border-color: color-mix(in srgb, var(--q-blue) 30%, transparent);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--q-blue) 9%, transparent);
+}
+#feed .tool .ico { flex: none; }
+#feed .tool .ico svg { width: 16px; height: 16px; }
+#feed .tool .arg { padding-left: 25px; }
+#feed .tool .st {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap;
+  font: 500 12px/1.3 var(--font); font-variant-numeric: tabular-nums;
+}
+#feed .tool .st.run::before { margin: 0; width: 10px; height: 10px; }
+#feed .tool .st svg { width: 15px; height: 15px; stroke-width: 2.2; }
+#app #feed .tool.done .ico { color: var(--q-muted); filter: none; }
+#app #feed .tool.done.err .ico { color: var(--bad); }
+#feed .tool:not(.done)::before { height: 1.5px; opacity: .8; }
+#feed .atchip .a-ico svg, #atchips .a-ico svg { width: 14px; height: 14px; }
+#app #feed .msg.era.pending .response-pending { display: flex; align-items: center; }
+#app #feed .msg.era.pending .q-caption { font-size: 13px; font-weight: 500; }
+#app #feed .msg.era .who::before { transform-origin: center; }
+/* Курсор остаётся на строке последнего абзаца, не добавляет пустую строку после него. */
+#feed .msg.era.streaming:not(.pending) .md > p:last-child { display: inline; }
+#app #feed .msg.era.streaming:not(.pending) .md:not(:empty)::after { height: .9em; width: .3em; }
+#app #feed .msg.era.streaming:not(.pending) .md:not(:has(> p:last-child))::after { display: none; }
+#app #feed .steps::before {
+  content: ""; width: 9px; height: 5px; margin: -3px 1px 0;
+  border: solid var(--ok); border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  #indicator.st-listening .era-mark { transform:none; }
+  #indicator.burst::after { display:none; }
+}
+body[data-style="era"] #app.st-listening #era-mic { background: var(--ok-soft); }
+body[data-style="era"] #app.st-listening #era-mic:hover { background: color-mix(in srgb,var(--ok) 20%,var(--surface)); }
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes open-dialog {
+  from { opacity: 0; transform: translateY(9px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes activate {
+  0% { transform: scale(.84); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes speak { 0%, 100% { transform: scale(.8); } 45% { transform: scale(1.48); } }
+@keyframes status-pulse {
+  0%, 100% { opacity: .62; box-shadow: 0 0 0 0 transparent; }
+  50% { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 14%, transparent); }
+}
+
+/* Вспомогательные панели рисуются поверх ленты. Оставляем их фон непрозрачным. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.q-still) {
+    #app :is(#settings, #jobs-panel, #work-panel):not(.hidden) { animation: none; }
+    :is(#settings, #jobs-panel, #work-panel):not(.hidden) > .s-head { animation: fade-in .16s ease-out; }
+    :is(#settings, #jobs-panel, #work-panel):not(.hidden) > :is(.s-body, #job-inspector):not([hidden]),
+    #mode-bar:not([hidden]), #feed-latest:not([hidden]), #activity-latest:not([hidden]),
+    #job-create-disclosure[open] > form, #hint.show { animation: reveal .24s var(--arrival); }
+    dialog[open] { animation: open-dialog .23s var(--arrival); }
+    dialog[open]::backdrop { animation: fade-in .2s ease-out; }
+    #feed:not([inert]), #composer:not([inert]) { animation: fade-in .2s ease-out; }
+    #welcome h1 { animation: reveal .38s var(--arrival) backwards; }
+    #welcome p { animation: reveal .38s .05s var(--arrival) backwards; }
+    #era-starters, #welcome .welcome-examples { animation: reveal .35s .1s var(--arrival) backwards; }
+    #q-hero { animation: fade-in .45s ease-out; }
+
+    /* Анимация у контейнера ответа, который сохраняется между порциями текста. */
+    #feed .msg.era { animation: fade-in .18s ease-out; }
+    #feed .msg.era:not(.pending) > .md, #feed .msg.user, #feed .steps,
+    #feed .tool:not(.done), #feed .lnk, #feed .pic, #atchips .atchip {
+      animation: reveal .24s var(--arrival);
+    }
+    #feed .msg.era.streaming .who::before { animation: q-talk 1.6s ease-in-out infinite alternate; }
+    #feed .tool.done .st svg, #btn-send .ic-stop, #workspace-nav .nav-item.active [data-icon] {
+      animation: activate .27s var(--feedback);
+    }
+    #app:is(.st-loading, .st-thinking, .st-speaking) #hdr #state::before,
+    #jobs-list .job-card[data-status="running"] .job-state::before {
+      animation: status-pulse 1.65s ease-in-out infinite;
+    }
+    #indicator .era-mark circle { transform-origin: center; transition: transform .12s ease-out; }
+    #indicator.st-speaking .era-mark circle { animation: speak .87s ease-in-out infinite; }
+    #indicator.burst .era-mark { animation: activate .32s var(--feedback); }
+    .work-mode, .wm-ico, #era-starters button, .composer-row {
+      transition: border-color .2s, background-color .2s, box-shadow .22s, transform .18s var(--feedback);
+    }
+    #workspace-nav svg, #era-starters svg, .s-head button svg, #btn-attach svg, .wm-ico svg {
+      transition: transform .24s var(--feedback), color .2s;
+    }
+    #workspace-nav button:active svg, #era-starters button:active svg { transform: scale(.9); }
+    #app #workspace-nav #era-new:hover svg { transform: rotate(90deg); }
+    #btn-gear:hover svg { transform: rotate(28deg); }
+    #btn-attach:hover svg { transform: rotate(-10deg); }
+    #era-list button:hover svg, #era-starters button:hover svg,
+    .work-mode:is(:hover, :focus-within) .wm-ico svg { transform: scale(1.09); }
+    #app #btn-send:not(.stop):hover .ic-arrow { transform: translateY(-2px); }
+    #era-starters button:hover { transform: translateY(-1px); }
+    #era-starters button:active { transform: none; }
+  }
+  body[data-style="era"]:not(.q-still) .composer-row:focus-within {
+    box-shadow: 0 0 0 3px #f6bd8b09, 0 14px 52px #0002;
+  }
+}

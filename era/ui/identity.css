@@ -1,0 +1,38 @@
+/* Desktop and phone share these base colours. */
+:root {
+  --era-background: #111417;
+  --era-surface: #1b2024;
+  --era-text: #eeefec;
+  --era-accent: #f6bd8b;
+  --era-on-accent: #201b18;
+  --era-accent-hover: #ffd8b5;
+  --era-surface2: #23292e;
+  --era-border: #343a41;
+  --era-hairline: #2a2e32;
+  --era-dim: #969fa6;
+  --era-muted: #b8bec2;
+  --era-red: #ff9c90;
+  --era-ok: #7cceb5;
+  --era-wait: #f7c79d;
+  --era-q-sky: #ffdeb7;
+  --era-q-violet: #dc9064;
+  --era-q-line: #524436;
+  --era-q-muted: #a2aab2;
+  --era-q-soft: #352c25;
+  --era-light: 246,189,139;
+}
+
+.era-mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+body[data-style="quasar"] .era-mark {
+  background: #161a1e;
+  padding: 3px;
+  border-radius: 26%;
+}

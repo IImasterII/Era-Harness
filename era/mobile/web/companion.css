@@ -1,0 +1,85 @@
+#audio,#record,#display{display:flex;flex-direction:column;gap:14px}
+#mic{margin-left:auto;color:var(--accent)}
+#mic svg{width:23px;height:23px}
+#mic~.send,#mic~.stop:not([hidden]){margin-left:0}
+#recDock,#audioDock{padding:6px 8px 6px 14px;margin:4px 10px;border-radius:18px;background:var(--field);display:flex;align-items:center;gap:6px;flex:none}
+#recDock button,#audioDock button,.cast button,#record .chip,#display .chip,.offset,.readVoice{min-height:44px}
+#recDock .chip{flex:none}
+#recDock .stop{margin-left:auto;padding:0 10px;color:var(--error);font-weight:550}
+.audioMessage{font-size:14px;margin-right:auto;min-width:0;overflow-wrap:anywhere;line-height:1.35;font-variant-numeric:tabular-nums}
+#recDock .audioMessage{color:var(--accent)}
+#recDock:not([hidden])~#toast,#audioDock:not([hidden])~#toast{bottom:auto;top:56px}
+.a-player{width:100%;min-width:0;height:50px;display:block}
+#recordPlayer{flex:none}
+.readVoice{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);padding:7px 6px;border-radius:10px;font-weight:400;margin-left:auto}
+.readVoice svg{width:17px;height:17px}
+.soundHero{border-radius:24px;padding:16px;background:radial-gradient(ellipse at top,rgba(var(--light),.16),transparent 70%),var(--card);border:1px solid var(--line);text-align:center}
+.soundHero .action,.soundHero .primary{width:100%;margin-top:8px}
+.soundHero p{font-size:14px;max-width:370px;margin:8px auto 18px}
+.soundHero h2{font-size:24px;font-weight:500}
+.wave{height:60px;display:flex;gap:4px;justify-content:center;align-items:center;margin:0 auto 6px;max-width:290px;mask-image:linear-gradient(90deg,transparent,#000 30%,#000 70%,transparent)}
+.wave i{height:16px;width:3px;border-radius:5px;display:block;background:var(--accent)}
+.wave i:nth-child(3n){height:31px;opacity:.75}
+.wave i:nth-child(5n){height:46px}
+.wave i:nth-child(4n){height:10px;opacity:.65}
+.wave i:nth-child(7n){height:40px}
+.wave i:nth-child(11n){height:54px}
+.wave i:nth-child(19),.wave i:nth-child(24){height:58px}
+#audio .copy small{white-space:normal}
+#audio .caption{font-size:12px}
+.audioNotice{padding:12px 14px;background:var(--tint);color:var(--accent);border-radius:14px;font-size:14px}
+#record .row{flex-wrap:wrap}
+#record .chip,#record .offset{overflow-wrap:anywhere}
+#record .offset{font-variant-numeric:tabular-nums}
+#audio .small{margin:0 4px}
+#audio .caption{margin:3px 0 0}
+#record .download{background:var(--field);color:var(--accent);font-size:14px}
+.exportLinks a{flex:1}
+.audioName{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%}
+.cast{display:flex;flex-wrap:wrap;gap:6px}
+.cast button{max-width:100%;overflow-wrap:anywhere}
+#record h2{font-size:22px}
+.speechLine{border-top:1px solid var(--line);padding:10px 0 16px}
+.offset{color:var(--accent);display:flex;align-items:center;gap:8px;font-size:14px;padding:8px 0;max-width:100%;text-align:left}
+.offset svg{height:15px;width:15px}
+#display .pin{margin:0;text-align:center}
+#display .empty{padding-bottom:0}
+.shotPane{overflow:auto;border-radius:12px;background:var(--field);max-height:60vh}
+.shotFrame{width:100%;position:relative}
+.screenHint{text-align:center}
+.screenTools{gap:6px;flex-wrap:wrap}
+.screenTools .chip{padding:0 12px;flex:none}
+#shotTime{flex:1 0 105px;font-variant-numeric:tabular-nums}
+#shot{display:block;width:100%;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#target{position:absolute;width:22px;height:22px;border:3px solid var(--accent);box-shadow:0 0 0 2px #111c;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.mouseKeys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mouseKeys .action{padding:9px 6px;overflow-wrap:anywhere}
+.mouseKeys .action:enabled{color:var(--accent);background:var(--tint)}
+@media(max-height:690px){.wave{height:40px;margin-bottom:0}.wave i{max-height:38px}.soundHero p{margin-bottom:8px}}
+@media(max-width:380px){#compose .row{gap:3px}#mic,.send,#add{min-width:38px}#mode{font-size:12px;padding:0 8px}#mode .icon:first-child{display:none}#compose .stop{font-size:12px}#compose .row{justify-content:space-between}}
+@media(max-width:340px){.chip{padding:0 11px}.exportLinks .download{padding:8px}.copy small{font-size:12px}}
+
+.archiveWarning{display:block;margin:14px 2px 0;line-height:1.45}
+.recordBody,.noteBody{display:flex;flex-direction:column;min-width:0;gap:12px}
+#record .exportLinks{display:grid;grid-template-columns:1.1fr .8fr 1.1fr;gap:7px}
+#record .exportLinks a{padding:10px 4px;justify-content:center;min-height:44px;gap:5px}
+@media(max-width:405px){#record .exportLinks a{flex-direction:column;gap:4px;font-size:13px}}
+#record h2{overflow-wrap:anywhere}
+#recordPlayer{position:sticky;top:0;z-index:2;background:var(--bg);border-radius:25px}
+.lectureTabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--field)}
+.lectureTabs button{flex:1;min-height:44px;color:var(--muted);border-radius:13px;overflow-wrap:anywhere;font-size:15px}
+.lectureTabs button[aria-pressed="true"]{background:var(--tint);color:var(--accent);font-weight:600}
+.noteItem{padding:13px 15px;border:1px solid var(--line);border-radius:17px;background:var(--card);min-width:0}
+.lineTools{display:flex;flex-wrap:wrap;gap:0 13px;align-items:baseline}
+.lineTools .noteSources[open]{width:100%}
+.noteSources[open] .prose.quoteAnswer{color:var(--fg);border-color:var(--accent)}
+.noteSources summary,.repeatAudio summary,.noteChapter>summary,.recordTools>summary{line-height:1.4;padding:12px 0;color:var(--accent);cursor:pointer;min-height:44px;font-size:15px;overflow-wrap:anywhere}
+.recordTools{margin:-5px 0}
+.recordTools .noteBody{padding-bottom:12px}
+.noteSources[open] .prose{border-left:2px solid var(--line);padding-left:12px;color:var(--muted)}
+.noteChapter[open]{display:flex;flex-direction:column;gap:10px}
+.noteChapter[open] .noteItem{margin:9px 0}
+.noteChapter summary{border-bottom:1px solid var(--line)}
+.repeatAudio{border-top:1px solid var(--line);margin-top:5px}
+#record .audioName{min-width:0;color:var(--fg);font-size:max(16px,var(--reading-size,16px))}
+#record .audioName:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

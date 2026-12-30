@@ -1,0 +1,12 @@
+{
+  "title": "Код с выделением строки",
+  "requires": "",
+  "scene": {
+    "graphic": {
+      "kind": "code",
+      "code": "def mean(values):\n    return sum(values) / len(values)",
+      "highlight": 1
+    },
+    "lock": true
+  }
+}

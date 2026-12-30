@@ -1,0 +1,11 @@
+{
+  "title": "Доставка посылки со склада домой",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "dispatch",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

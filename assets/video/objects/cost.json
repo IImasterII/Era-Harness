@@ -1,0 +1,11 @@
+{
+  "title": "Обмен денег на товар",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "cost",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

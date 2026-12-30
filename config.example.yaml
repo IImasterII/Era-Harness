@@ -1,0 +1,84 @@
+# Сохраните этот файл как config.yaml для своих настроек.
+# Для диалога выберите локальную модель или настройте подключение по API.
+# Для команд «Список задач» и «Сколько будет 17 * 23?» сервер не нужен.
+workdir: workspace
+
+safety:
+  # Локальная модель может читать файлы пользователя, делать рабочие копии,
+  # создавать файлы на рабочем столе и править там только свои материалы.
+  # При включённой защите произвольные команды оболочки недоступны.
+  desktop_files: true
+
+brain:
+  backend: qwen4  # Qwen4 35B A3B в Strata. Также доступны mistral, flashnext и api.
+  reasoning_effort: xhigh
+  adaptive_reasoning: true
+  adaptive_steps: true   # продлевать шаги локального диалога при подтверждённом прогрессе
+  screen_reasoning_tokens: 1024   # Qwen4 на Strata, только простые шаги с экраном, 0 отключает
+  # Следующие два поля относятся к flashnext и совместимому локальному серверу.
+  base_url: "http://127.0.0.1:8080/v1"
+  model: "qwen3.8-flash-next-iq3_s"
+  # Для управления Strata раскомментируйте порт и настройте пути по GUIDE.md.
+  # strata_port: 8080
+  dialog_engine: native
+  max_tokens: 32768
+  stream: true
+
+# Настройки → Модель и система → Подключение по API.
+# Для ручного подключения заполните эту секцию и установите brain.backend: api.
+# Адрес включает путь к версии API. В key_env пишут только ИМЯ переменной.
+# Сам ключ можно ввести в панели. Не вставляйте его в YAML.
+model_api:
+  base_url: ""
+  model: ""
+  key_env: ""
+  max_tokens: 4096
+  stream: true
+  vision: false
+
+ui:
+  style: era
+  display_name: ""
+
+audio:
+  always_listen: false
+  speak: false
+  self_voice: false
+  bargein: false  # Во время озвучки слушать короткие команды остановки
+  vad_enabled: true
+  vad_threshold: 0.55
+  silence_ms: 780
+  save_phrases: false
+
+tts:
+  engine: teratts_v2
+  model: TeraSpace/TeraTTSv2
+  snapshot: f05ea799094571a3553904a555df3834fb0b963b
+  voice: ru_m5
+  timbre: onboard
+  sampler: teacher
+  duration_scale: 0.94
+  playback_speed: 1.30
+  guidance: 2.5
+  seed: 191
+  brief: true
+  pronunciations: {}
+  spellings: {}
+
+stt:
+  engine: whisper
+  model: small
+  allow_download: false
+  warmup: false
+
+agent:
+  backend: native
+  allow_shell: false
+  # Для локальной очереди продление зависит от проверяемых результатов.
+  # Отключи adaptive_steps, если нужен жёсткий предел на запуск.
+  adaptive_steps: true
+  max_steps: 200
+
+studio:
+  enabled: false
+  narrator: muzhskoj-2

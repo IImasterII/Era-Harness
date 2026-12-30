@@ -1,0 +1,11 @@
+{
+  "title": "Поезд через город и смена времени суток",
+  "scene": {
+    "graphic": {
+      "kind": "tableau",
+      "play": "commute",
+      "camera": "wide"
+    },
+    "lock": true
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Имя ведущего и роль",
+  "requires": "src",
+  "scene": {
+    "graphic": {
+      "kind": "lower",
+      "title": "Имя",
+      "detail": "Роль",
+      "side": "right"
+    },
+    "lock": true
+  }
+}
